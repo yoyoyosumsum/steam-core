@@ -22,9 +22,18 @@ export const BALANCE = {
   defense: {
     shieldW: 52,
     shieldSpeed: 270,
-    bulletSpeed: 125,
-    steamDamage: 8,
-    voltDamage: 12,
+    /** 弾の基準速度px/秒。難度が上がるごとに speedPerLevel 倍ずつ速くなる */
+    bulletSpeed: 138,
+    speedPerLevel: 0.06,
+    /** 弾が来る間隔の基準ms（難度0 → 難度最大） */
+    beatMs: 430,
+    beatMinMs: 330,
+    /** 発射口が光ってから弾が出るまでの予告ms */
+    warnMs: 420,
+    steamDamage: 5,
+    voltDamage: 9,
+    /** 被弾直後の無敵ms。まとめて食らって即死するのを防ぐ */
+    hurtInvulnMs: 260,
     /** 冷却セル1個で次の攻撃ターンが延びるms */
     coolBonusMs: 1500,
     coolBonusMaxMs: 6000,

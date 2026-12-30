@@ -45,7 +45,7 @@ const giant: BossDef = {
       { who: 'hero', text: '（胸の装甲が ひらいた！\n　 蒸気が強くなる…… 気をつけて！）', face: 1 },
     ],
     defeated: [
-      { who: 'giant', text: '………………', face: 0, speed: 90 },
+      { who: 'giant', text: '………………', face: 1, speed: 90 },
       { who: 'giant', text: '……ああ。 すずしい。', face: 1, speed: 60 },
       { who: 'giant', text: 'ひさしぶりに しずかだ。\nありがとう 小さな技師さん。', face: 2 },
     ],

@@ -42,7 +42,7 @@ export class SlotBar {
       const id = deck[i];
       s.icon.setVisible(!!id);
       s.label.setVisible(!!id);
-      if (id) { s.icon.setTexture(`coreicon_${id}`); s.label.setText(`コア${id.slice(-1)}`).setX(i * (W + GAP) + 46); }
+      if (id) { s.icon.setTexture(`coreicon_${id}`); s.label.setText(`コア${id.slice(-1)}`).setX(i * (W + GAP) + 43); }
       this.scene.tweens.killTweensOf(s.shutter);
       if (!id) s.shutter.setVisible(true).setScale(1, 1);
       else if (opts.animateFrom !== undefined && i >= opts.animateFrom) {
