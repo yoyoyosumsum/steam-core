@@ -29,7 +29,7 @@ const boiler: NpcDef = {
       deck: ['CORE_1', 'CORE_2'],
       rows: ['.BBBB.', '.BRRB.', '.BRRB.', '.BRRB.'],
       solution: [['CORE_1', 3, 1], ['CORE_1', 1, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
-      hint: 'オチテクル トチュウデモ\nツモヲ キリカエ ラレル！',
+      hint: 'オチテクル トチュウデモ\nツモヲ カエラレル！',
     },
   ],
   dialogue: {
@@ -74,7 +74,7 @@ const valve: NpcDef = {
       deck: ['CORE_1', 'CORE_2'],
       rows: ['..RR..', '..BB..', '.RB...', '.RB...', '.BBBB.', '.RRRB.'],
       solution: [['CORE_1', 0, 1], ['CORE_2', 2, 3], ['CORE_1', 1, 1], ['CORE_1', 2, 2]],
-      hint: '……シュー…… ミギガワ……\nスカスカ…………',
+      hint: 'シュー…… ミギガワ…\nスカスカ…………',
     },
     {
       deck: ['CORE_1', 'CORE_2'],
@@ -86,7 +86,7 @@ const valve: NpcDef = {
       deck: ['CORE_1', 'CORE_2'],
       rows: ['..BB..', '..RR..', '.BBBB.', '.BRRB.', '.BRRB.', '.BBBB.'],
       solution: [['CORE_2', 0, 1], ['CORE_2', 3, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3], ['CORE_1', 0, 2]],
-      hint: '……アカイノヲ……\nマンナカニ アツメテ……',
+      hint: '……アカイノヲ……\nマンナカニ アツメテ…',
     },
   ],
   dialogue: {
@@ -124,7 +124,7 @@ const spark: NpcDef = {
       deck: ['CORE_1', 'CORE_2', 'CORE_3'],
       rows: ['.BRRB.', '.RBBR.', '.RBBR.', '.BRRB.'],
       solution: [['CORE_3', 1, 1], ['CORE_3', 0, 3], ['CORE_3', 0, 1], ['CORE_3', 1, 3]],
-      hint: 'ビ……ビビ…… ワッカ……\nワッカノ カタチ……',
+      hint: 'ビ……ビビ… ワッカ\nワッカノ カタチ……',
     },
     {
       deck: ['CORE_1', 'CORE_2', 'CORE_3'],
@@ -185,7 +185,7 @@ const clock: NpcDef = {
       deck: ['CORE_1', 'CORE_3', 'CORE_4'],
       rows: ['..RR..', '..BB..', 'BRBRRB', 'BRRBRB', '.BRRB.', '.RRRR.'],
       solution: [['CORE_4', 3, 1], ['CORE_4', 0, 3], ['CORE_1', 3, 0], ['CORE_3', 0, 2], ['CORE_1', 1, 4], ['CORE_1', 2, 2]],
-      hint: '……ハグルマハ……\nハミダシテ カミアウ……',
+      hint: '……ハグルマハ……\nハミダシテ カミアウ…',
     },
   ],
   dialogue: {
@@ -227,13 +227,13 @@ const furnace: NpcDef = {
       deck: ['CORE_2', 'CORE_3', 'CORE_4'],
       rows: ['.BRRB.', '.RBBR.', '.RBBR.', '.RRRR.', '..BR..', '..BB..'],
       solution: [['CORE_2', 0, 2], ['CORE_4', 0, 1], ['CORE_4', 3, 3], ['CORE_3', 0, 1], ['CORE_3', 1, 3]],
-      hint: '……ネモトハ……\nツメタイ クライデ イイ……',
+      hint: '……ネモトハ……\n……ツメタクテ イイ……',
     },
     {
       deck: ['CORE_2', 'CORE_3', 'CORE_4'],
       rows: ['.BBBB.', '.BRRB.', '.RBBR.', '.BRRB.', 'BR..RB', 'RR..RR'],
       solution: [['CORE_4', 3, 0], ['CORE_4', 0, 4], ['CORE_3', 1, 1], ['CORE_3', 0, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
-      hint: '……ロノ カタチダ……\nクチヲ アケテ オケ……',
+      hint: '……ロノ カタチダ……\nクチヲ アケテ オケ…',
     },
   ],
   dialogue: {
