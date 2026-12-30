@@ -1,0 +1,46 @@
+import Phaser from 'phaser';
+import { GAME_H, GAME_W } from './config';
+import { audio } from './audio/index';
+import { state } from './core/gameState';
+import { bus, debug, probe } from './systems/debug';
+import { input } from './systems/input';
+import { installDebugPanel } from './ui/debugPanel';
+import { installTouchControls } from './ui/touchControls';
+import { BootScene } from './scenes/BootScene';
+import { TitleScene } from './scenes/TitleScene';
+import { TownScene } from './scenes/TownScene';
+import { PuzzleScene } from './scenes/PuzzleScene';
+import { BossScene } from './scenes/BossScene';
+import { EndingScene } from './scenes/EndingScene';
+
+const game = new Phaser.Game({
+  // ?renderer=canvas は WebGL が無い環境の確認用
+  type: new URLSearchParams(location.search).get('renderer') === 'canvas' ? Phaser.CANVAS : Phaser.AUTO,
+  parent: 'game',
+  width: GAME_W,
+  height: GAME_H,
+  backgroundColor: '#0b0a0d',
+  pixelArt: true,
+  roundPixels: true,
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  audio: { noAudio: true }, // 音は src/audio の自前シンセだけを使う
+  input: { keyboard: false, gamepad: false }, // 入力は src/systems/input に一本化
+  banner: false,
+  scene: [BootScene, TitleScene, TownScene, PuzzleScene, BossScene, EndingScene],
+});
+
+let frame = 0;
+game.events.on(Phaser.Core.Events.PRE_STEP, (_t: number, dt: number) => {
+  frame++;
+  input.update(dt);
+  state.data.playMs += dt;
+});
+input.install();
+input.onFirstInput(() => audio.unlock());
+window.addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) audio.toggleMute(); });
+installDebugPanel(game);
+installTouchControls();
+
+const api = { game, state, debug, bus, input, audio, get scene() { return probe.scene; }, get ready() { return probe.ready; }, get probe() { return probe.get(); }, get frame() { return frame; } };
+declare global { interface Window { __GAME__: typeof api } }
+window.__GAME__ = api;
