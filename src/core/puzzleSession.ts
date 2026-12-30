@@ -13,7 +13,7 @@ export class PuzzleSession {
   readonly faller: PieceFaller;
 
   constructor(readonly npc: NpcDef, timing: FallTiming, startIndex = 0) {
-    this.index = startIndex;
+    this.index = Math.max(0, Math.min(startIndex, npc.questions.length - 1));
     this.target = parseRows(this.question.rows);
     this.faller = new PieceFaller(this.question.deck, timing);
     this.faller.reset();
@@ -33,11 +33,15 @@ export class PuzzleSession {
 
   /** デバッグの「即クリア」からも使う */
   markCleared(): void {
+    if (this.status !== 'playing') return;
     this.status = this.index + 1 >= this.total ? 'cleared' : 'questionCleared';
   }
 
   /** 残り0回からさらにやり直すと失敗（街へ戻る。次に挑むときは1問目から） */
   retry(): 'restarted' | 'failed' {
+    if (this.status === 'failed') return 'failed';
+    // クリア演出中などに押されても回数を減らさない
+    if (this.status !== 'playing') return 'restarted';
     if (this.retriesLeft <= 0) {
       this.status = 'failed';
       return 'failed';
