@@ -105,4 +105,5 @@
 - `src/systems/` 入力・画面遷移・デバッグ。入力は必ず `input` を通す（Phaserのキーボードは使わない）。
 - `src/ui/` 会話箱・盤面表示・パネル等の部品。
 - `window.__GAME__` はE2Eとデバッグ用の覗き窓。各シーンは `setProbe()` で状態を公開する。
-- フォントは DotGothic16（OFL、同梱）。16pxの倍数でだけ使う。
+- フォントは DotGothic16（OFL、同梱）を画素に揃えて加工したもの。生成は `scripts/snap-font.py`。16pxの倍数でだけ使う。`OFL-LICENSE.txt` は消さない。
+- 絵の一覧は `node scripts/art-sheet.mjs` で撮れる。

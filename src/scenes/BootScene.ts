@@ -3,15 +3,11 @@ import { FONT, SCENES, type SceneKey } from '../config';
 import { buildTextures, preloadOverrides } from '../gfx/registry';
 import { createAnims } from '../gfx/anims';
 import { state } from '../core/gameState';
-import jpUrl from '../assets/fonts/dotgothic16-japanese-400-normal.woff2?url';
-import latinUrl from '../assets/fonts/dotgothic16-latin-400-normal.woff2?url';
+// DotGothic16 を 16px でにじまないよう画素に揃えた版（生成: scripts/snap-font.py）
+import fontUrl from '../assets/fonts/dotgothic16-snapped.woff2?url';
 
 async function loadFonts(): Promise<void> {
-  const faces = [
-    new FontFace(FONT, `url(${jpUrl})`),
-    new FontFace(FONT, `url(${latinUrl})`, { unicodeRange: 'U+0000-00FF' }),
-  ];
-  await Promise.all(faces.map(async (f) => { document.fonts.add(await f.load()); }));
+  document.fonts.add(await new FontFace(FONT, `url(${fontUrl})`).load());
 }
 
 export class BootScene extends Phaser.Scene {

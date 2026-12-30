@@ -47,4 +47,6 @@ export const TEX: Record<string, TexDef> = {
   bg_boss: t(640, 360, 1, 'ボス戦の背景。大ボイラー室'),
   bg_ending: t(640, 360, 1, 'ステージクリア。灯りが戻った街の夜明け'),
   logo: t(400, 96, 1, 'タイトルロゴ STEAM CORE'),
+  title_airship: t(136, 56, 2, '空を横切る飛行船。0=夕方(タイトル) 1=朝(エンディング)'),
+  title_gear: t(128, 128, 6, '隅で回る大歯車。6コマで1歯ぶん回る'),
 };
