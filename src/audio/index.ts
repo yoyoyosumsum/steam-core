@@ -1,4 +1,5 @@
 import type { VoiceId } from '../types';
+import { AudioEngine } from './engine';
 
 export type BgmKey = 'title' | 'town' | 'puzzle' | 'boss_attack' | 'boss_defense' | 'ending' | 'gameover';
 export type SfxKey =
@@ -12,6 +13,7 @@ export type SfxKey =
   | 'release' | 'releasePerfect' | 'hit' | 'hitPerfect' | 'tick' | 'timeup' | 'turn'
   | 'block' | 'hurt' | 'zap' | 'cool' | 'warn' | 'bossDown';
 
+/** 音の窓口。曲は songs.ts、効果音と話し声は sfx.ts、音色は synth.ts で直す */
 export interface AudioApi {
   readonly muted: boolean;
   volume: number;
@@ -30,9 +32,4 @@ export interface AudioApi {
   toggleMute(): boolean;
 }
 
-/** 仮実装（無音）。音響担当が差し替える */
-export const audio: AudioApi = {
-  muted: false, volume: 0.7,
-  unlock() {}, playBgm() {}, stopBgm() {}, setTownLayers() {}, setTempo() {}, sfx() {}, voice() {},
-  toggleMute() { return false; },
-};
+export const audio: AudioApi = new AudioEngine();
