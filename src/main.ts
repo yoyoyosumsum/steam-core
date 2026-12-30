@@ -22,12 +22,29 @@ const game = new Phaser.Game({
   backgroundColor: '#0b0a0d',
   pixelArt: true,
   roundPixels: true,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  // 中央寄せは index.html の #game（flex）に任せる。両方で寄せると位置がずれる
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },
   audio: { noAudio: true }, // 音は src/audio の自前シンセだけを使う
   input: { keyboard: false, gamepad: false }, // 入力は src/systems/input に一本化
   banner: false,
   scene: [BootScene, TitleScene, TownScene, PuzzleScene, BossScene, EndingScene],
 });
+
+// 半端な拡大率だとドットの太さが不揃いになるので、近くに整数倍があればそちらへ合わせる。
+// 小さい画面で縮みすぎるときは、合わせずに画面いっぱいまで広げる。
+let snapW = 0;
+function snapScale(): void {
+  const dpr = window.devicePixelRatio || 1;
+  const { width, height } = game.scale.parentSize;
+  const s = Math.min(width / GAME_W, height / GAME_H) * dpr;
+  const k = Math.floor(s + 0.01);
+  const want = k >= 1 && k / s >= 0.85 ? GAME_W / dpr - 0.001 : 0;
+  if (Math.abs(want - snapW) < 0.0001) return;
+  snapW = want;
+  game.scale.setSnap(want, (want * GAME_H) / GAME_W);
+}
+game.scale.on(Phaser.Scale.Events.RESIZE, snapScale);
+game.events.once(Phaser.Core.Events.READY, snapScale);
 
 let frame = 0;
 game.events.on(Phaser.Core.Events.PRE_STEP, (_t: number, dt: number) => {

@@ -53,7 +53,7 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: coreGlow, alpha: 0.6, delay: 900, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     text(this, CX, 128, '蒸気の街と小さな技師', { origin: [0.5, 0], outline: '#211a38', color: '#fff3c4' });
 
-    this.prompt = text(this, CX, 250, 'なにかキーを押してください', { origin: [0.5, 0], outline: '#17131a' });
+    this.prompt = text(this, CX, 250, '画面をクリックするか キーを押してください', { origin: [0.5, 0], outline: '#17131a' });
     this.tweens.add({ targets: this.prompt, alpha: 0.25, duration: 700, yoyo: true, repeat: -1 });
     this.box = this.add.container(0, 0).setVisible(false).setDepth(10);
     this.help = text(this, CX, 334, '', { origin: [0.5, 0], color: '#d9c7a8', outline: '#17131a' }).setVisible(false).setDepth(10);
