@@ -54,8 +54,8 @@ export async function tap(page: Page, code: string): Promise<void> {
   await page.waitForFunction((n) => window.__GAME__.frame >= n + 2, f);
 }
 
-/** 灯り番に「やってみい」と言われた操作 */
-const PRACTICE: Record<string, string> = { move: 'ArrowRight', rotate: 'KeyX', switch: 'KeyE', retry: 'KeyR' };
+/** 灯り番に「やってみい」と言われた操作。左右移動だけは、右へ動かして元の列(2)へ戻す */
+const PRACTICE: Record<string, string> = { rotate: 'KeyX', switch: 'KeyE', retry: 'KeyR' };
 /** cond を満たすまで会話を送り続ける。操作の手本を求められたら、そのとおりに動かす */
 export async function advanceUntil(page: Page, cond: (p: Probe) => unknown, opts: { key?: string; timeout?: number } = {}): Promise<void> {
   const src = `(() => { const p = window.__GAME__.probe; return !!(window.__GAME__.ready && (${cond.toString()})({ scene: window.__GAME__.scene, ...p })); })()`;
@@ -64,7 +64,7 @@ export async function advanceUntil(page: Page, cond: (p: Probe) => unknown, opts
     if (await page.evaluate(src)) return;
     if (Date.now() > end) throw new Error(`会話が進まない: ${cond.toString()}\n${JSON.stringify(await probe(page))}`);
     const { practice, x } = await probe(page);
-    await tap(page, practice === 'move' && x >= 4 ? 'ArrowLeft' : PRACTICE[practice] ?? opts.key ?? 'KeyX');
+    await tap(page, practice === 'move' ? (x > 2 ? 'ArrowLeft' : 'ArrowRight') : PRACTICE[practice] ?? opts.key ?? 'KeyX');
     await page.waitForTimeout(60);
   }
 }

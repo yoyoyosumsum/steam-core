@@ -55,6 +55,8 @@ export class DialogBox {
   }
 
   get busy(): boolean { return this.resolve !== null; }
+  /** 選択肢が出て、選ばれるのを待っている */
+  get choosing(): boolean { return this.busy && this.optionTexts.length > 0; }
   /** 会話箱の上下位置を変える（画面下のキャラが隠れるとき等） */
   setBoxY(y: number): void { this.boxY = y; }
 

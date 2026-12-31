@@ -2,7 +2,7 @@ import { BALANCE } from '../data/balance';
 
 /**
  * 操作はすべて「アクション」で扱う。
- *  a=右回転/決定  b=左回転/キャンセル  y=ボス戦の放出  l/r=ツモ切替  select=やり直し  start=ポーズ
+ *  a=右回転/決定  b=左回転/キャンセル/走る  y=ボス戦の放出  l/r=ツモ切替  select=やり直し  start=ポーズ
  */
 export type Action =
   | 'left' | 'right' | 'up' | 'down'
@@ -117,12 +117,14 @@ class InputManager {
   flush(): void { this.latch.clear(); this.just.clear(); this.rep.clear(); }
 
   /** 画面に出すボタン名。例: label('a') → キーボードなら "X"、パッドなら "A"。仮想パッドは、ボタンに書いてある名前 */
-  label(a: Action): string {
-    const kb: Record<Action, string> = {
+  label(a: Action | 'run'): string {
+    const kb: Record<Action | 'run', string> = {
+      run: 'Shift',
       left: '←', right: '→', up: '↑', down: '↓', a: 'X', b: 'Z', y: 'Space', l: 'Q', r: 'E',
       slot1: '1', slot2: '2', slot3: '3', select: 'R', start: 'Esc',
     };
-    const pad: Record<Action, string> = {
+    const pad: Record<Action | 'run', string> = {
+      run: 'B',
       left: '←', right: '→', up: '↑', down: '↓', a: 'A', b: 'B', y: 'Y', l: 'L1', r: 'R1',
       slot1: '', slot2: '', slot3: '', select: 'Select', start: 'Start',
     };

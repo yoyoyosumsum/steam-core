@@ -6,13 +6,14 @@ export const BALANCE = {
   puzzle: {
     /** 1マス自然落下にかかるms。じっくり考える通常戦なので遅め */
     gravityMs: 1100,
-    softDropMs: 45,
+    /** 下を押しているあいだの速さ（自然落下の何倍か） */
+    softDropRate: 1.4,
     /** 接地してから固定されるまでの猶予ms */
     lockDelayMs: 600,
   },
   boss: {
     gravityMs: 750,
-    softDropMs: 35,
+    softDropRate: 1.4,
     lockDelayMs: 280,
     attackMs: 20_000,
     defenseMs: 12_000,
@@ -39,5 +40,6 @@ export const BALANCE = {
     coolBonusMaxMs: 6000,
   },
   input: { dasMs: 170, arrMs: 45 },
-  town: { walkSpeed: 118 },
+  /** runRate: 走っているあいだの速さ（歩きの何倍か） */
+  town: { walkSpeed: 118, runRate: 1.5 },
 };

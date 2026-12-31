@@ -7,7 +7,7 @@ import { BOSSES } from '../../src/data/bosses';
 import { NPCS } from '../../src/data/npcs';
 import type { SolutionStep } from '../../src/types';
 
-const timing = { gravityMs: 1000, softDropMs: 50, lockDelayMs: 500 };
+const timing = { gravityMs: 1000, softDropRate: 2, lockDelayMs: 500 };
 const rules = { damagePerCell: 2, perfectMultiplier: 2, coolBonusMaxMs: 6000 };
 
 /** プレイヤーの操作だけで1手置く */

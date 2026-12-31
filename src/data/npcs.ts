@@ -19,7 +19,7 @@ const lantern: NpcDef = {
       rows: ['.BRRB.', '.BRRB.'],
       solution: [['CORE_1', 3, 1], ['CORE_1', 1, 3]],
       teach: 'screen',
-      hint: 'お題と 見くらべながら\nゆっくりで いいぞい',
+      hint: '右の 形と 見くらべて\nゆっくりで いいぞい',
     },
     {
       deck: ['CORE_1'],
@@ -48,24 +48,25 @@ const lantern: NpcDef = {
       { who: 'lantern', text: 'おや 見ない 顔じゃな。 上から 落ちてきた？\nそいつは 災難！ ほっほっほ！', face: 2 },
       { who: 'lantern', text: 'わしは カンテラ。\nこの 坑道の 灯り番を しとる。', face: 1 },
       { who: 'lantern', text: 'じゃが 胸の コアが すっかり 老いぼれてな。\nときどき ストンと 眠くなるんじゃ。', face: 1 },
-      { who: 'lantern', text: 'この世界の 機械は みんな コアで 動いとる。\nコアさえ 直せば また 元気に なる。', face: 1 },
+      { who: 'lantern', text: 'この世界の 機械は みんな コアで 動いとる。\nじゃが 古びて 形が くずれると 止まっちまう。', face: 1 },
+      { who: 'lantern', text: '機械には それぞれ 本来の コアの 形が ある。\nそのとおりに 作って 入れかえれば 元気に なる。', face: 1 },
       { who: 'lantern', text: 'おや その 工具…… おまえさん 技師か！\nこりゃ 運が いい！', face: 2 },
-      { who: 'lantern', text: 'どうじゃ わしの コアを 直してみんか？\nやりかたは ぜんぶ 教えてやるぞい！', face: 2 },
+      { who: 'lantern', text: 'どうじゃ わしに 新しい コアを 作ってくれんか？\nやりかたは ぜんぶ 教えてやるぞい！', face: 2 },
     ],
     again: [
       { who: 'lantern', text: '……ぐう……', face: 0, speed: 60 },
-      { who: 'lantern', text: 'ほわっ！ おお おまえさんか！\nわしの コアを 見てくれるのかい？', face: 2 },
+      { who: 'lantern', text: 'ほわっ！ おお おまえさんか！\n新しい コアを 作ってくれるのかい？', face: 2 },
     ],
     decline: [
       { who: 'lantern', text: 'そうかい。 いつでも 起こしとくれ。\nわしは ここに…… おる……から……', face: 1 },
       { who: 'lantern', text: '……ぐう…………', face: 0, speed: 60 },
     ],
     start: [
-      { who: 'lantern', text: 'よしきた！ それじゃあ\nわしの 胸の 中を 見せるぞい！', face: 2 },
+      { who: 'lantern', text: 'よしきた！ それじゃあ さっそく\n新しい コアづくりと いこう！', face: 2 },
     ],
     unlock: [
       { who: 'lantern', text: 'おっ？ おっおっ！？\n胸の 奥で なんか 転がったぞい！', face: 2, shake: true },
-      { who: 'narr', text: '＊ コアの奥から 別のモジュールが\n　 ころがり出てきた！' },
+      { who: 'narr', text: '＊ 古いコアの奥から 別のモジュールが\n　 ころがり出てきた！' },
     ],
     failed: [
       { who: 'lantern', text: 'ありゃりゃ…… 残念だ……\nまた 眠気が……', face: 1 },
@@ -75,8 +76,8 @@ const lantern: NpcDef = {
     repaired: [
       { who: 'lantern', text: 'シャキーーーン！！\n目が 冴える 冴える！', face: 2, shake: true },
       { who: 'lantern', text: 'ほっほっほ！ 頭の てっぺんまで\n火が まわっとるぞい！', face: 2 },
-      { who: 'lantern', text: 'おまえさん 筋が いい。\n立派な 技師に なるぞい。', face: 1 },
-      { who: 'lantern', text: '上の 街の 連中も みんな 止まっとってな。\nその手で 直してやっとくれ。', face: 1 },
+      { who: 'lantern', text: 'こいつは いい コアじゃ！ 新品の わしじゃ！\nおまえさん 立派な 技師に なるぞい。', face: 1 },
+      { who: 'lantern', text: '上の 街の 連中も みんな 止まっとってな。\n新しい コアを 作って 渡してやっとくれ。', face: 1 },
       { who: 'lantern', text: 'そこを まっすぐ 上がれば 街じゃ。\n灯りは つけておいた！ いってこい！', face: 2 },
     ],
     after: [
@@ -122,7 +123,7 @@ const boiler: NpcDef = {
       { who: 'narr', text: '＊ 門の番をする 古い機械だ。\n　 目の灯りが 消えている。' },
       { who: 'boiler', text: '……ギ……ギギ……', face: 0, speed: 70 },
       { who: 'boiler', text: 'モン……アケ……ラレ……ナイ…………', face: 0, speed: 70 },
-      { who: 'narr', text: '＊ 胸のコアが 冷えきっている。\n　 手持ちのモジュールで 直せそうだ。' },
+      { who: 'narr', text: '＊ 胸のコアが 冷えきっている。\n　 手持ちのモジュールで 作り直せそうだ。' },
     ],
     start: [
       { who: 'hero', text: '（よし。 二つの コアを 切り替えながら……）', face: 1 },

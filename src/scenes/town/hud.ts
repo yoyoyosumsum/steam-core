@@ -37,11 +37,11 @@ export class TownHud {
   setVisible(on: boolean): void { this.root.setVisible(on); this.guide?.setVisible(on); }
   showGuide(): void {
     const s = this.scene;
-    const w = 330;
+    const w = 424;
     const x = Math.round((GAME_W - w) / 2);
     const g = s.add.graphics();
     drawPanel(g, x, GAME_H - 40, w, 30, 'dark');
-    const t = text(s, GAME_W / 2, GAME_H - 25, `←↑↓→ あるく　${input.label('a')} はなす・しらべる`, { origin: [0.5, 0.5], align: 'center' });
+    const t = text(s, GAME_W / 2, GAME_H - 25, `←↑↓→ あるく　${input.label('run')} はしる　${input.label('a')} はなす・しらべる`, { origin: [0.5, 0.5], align: 'center' });
     this.guide = s.add.container(0, 0, [g, t]).setScrollFactor(0).setDepth(DEPTH.hud);
   }
   hideGuide(): void {
@@ -113,17 +113,18 @@ export class PauseMenu {
     r.add(text(this.scene, 320, 54, '操作説明', { origin: [0.5, 0.5], color: '#f7dc86' }));
     const rows: [string, string, string][] = [
       ['', 'キーボード', 'パッド'],
-      ['あるく / ツモを動かす', '← →（↑ ↓）', '十字・スティック'],
+      ['あるく / モジュール移動', '← →（↑ ↓）', '十字・スティック'],
+      ['はしる', 'Shift 長押し', 'B 長押し'],
       ['はなす・決定 / 右回転', 'X / Enter', 'A'],
       ['もどる / 左回転', 'Z / Shift', 'B'],
-      ['ツモの切りかえ', 'Q　E（1 2 3）', 'L1　R1'],
+      ['モジュールの切りかえ', 'Q　E（1 2 3）', 'L1　R1'],
       ['いっきに落とす', '↑', '十字キー上'],
       ['熱を放出（ボス戦）', 'Space / C', 'Y'],
       ['やり直し', 'R', 'Select'],
       ['音を消す', 'M', ''],
     ];
     rows.forEach(([a, b, c], i) => {
-      const y = 74 + i * 25;
+      const y = 74 + i * 23;
       const col = i ? '#f8efd8' : '#85868f';
       r.add([text(this.scene, 84, y, a, { color: '#b9f0f5' }), text(this.scene, 288, y, b, { color: col }), text(this.scene, 432, y, c, { color: col })]);
     });

@@ -29,6 +29,7 @@ export class Hero {
     this.dir = dir;
     this.moving = false;
     this.sprite.stop();
+    this.sprite.anims.timeScale = 1;
     this.sprite.setFrame(DIRS.indexOf(dir) * 4);
     this.sync();
   }
@@ -44,12 +45,15 @@ export class Hero {
     // 斜め移動中は、いま向いている方向がまだ押されていれば向きを保つ
     const keep = (this.dir === 'left' && ix < 0) || (this.dir === 'right' && ix > 0) || (this.dir === 'up' && iy < 0) || (this.dir === 'down' && iy > 0);
     if (!keep || !this.moving) this.dir = ix ? (ix < 0 ? 'left' : 'right') : iy < 0 ? 'up' : 'down';
-    const sp = (BALANCE.town.walkSpeed * Math.min(dt, 50)) / 1000 / (ix && iy ? Math.SQRT2 : 1);
+    // Shift（パッドは B）を押しているあいだは走る
+    const rate = input.isDown('b') ? BALANCE.town.runRate : 1;
+    const sp = (BALANCE.town.walkSpeed * rate * Math.min(dt, 50)) / 1000 / (ix && iy ? Math.SQRT2 : 1);
     const ox = this.x; const oy = this.y;
     this.step(ix * sp, 0, !iy);
     this.step(0, iy * sp, !ix);
     this.moving = true;
     this.sprite.play(`hero-walk-${this.dir}`, true);
+    this.sprite.anims.timeScale = rate;
     const moved = Math.hypot(this.x - ox, this.y - oy);
     this.stepAcc += moved;
     if (this.stepAcc > 34) { this.stepAcc = 0; audio.sfx('step', { pitch: 0.92 + Math.random() * 0.16, volume: 0.5 }); }

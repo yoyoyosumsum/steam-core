@@ -4,7 +4,8 @@ import { canPlace, createBoard, landingY, placePiece, shapeOf } from './board';
 
 export interface PlacedPiece { id: number; coreId: CoreId; rot: Rot; x: number; y: number }
 export interface ActivePiece { coreId: CoreId; slot: number; rot: Rot; x: number; y: number }
-export interface FallTiming { gravityMs: number; softDropMs: number; lockDelayMs: number }
+/** softDropRate: 下を押しているあいだ、落下と固定が何倍の速さで進むか */
+export interface FallTiming { gravityMs: number; softDropRate: number; lockDelayMs: number }
 
 export type FallerEvent =
   | { type: 'step' }
@@ -20,7 +21,6 @@ export class PieceFaller {
   pieces: PlacedPiece[] = [];
   active: ActivePiece | null = null;
   slot = 0;
-  softDropping = false;
   /** 演出中など、操作と落下を止める */
   paused = false;
   blocked = false;
@@ -28,6 +28,9 @@ export class PieceFaller {
   private lockAcc = 0;
   private nextId = 1;
   private touching = false;
+  private down = false;
+  /** 出てくる前から下が押されていた。押し直すまで速くしない */
+  private carried = false;
 
   /** timing はオブジェクト参照のまま保持し、デバッグパネルの変更を即反映する */
   constructor(public deck: readonly CoreId[], public timing: FallTiming) {}
@@ -45,6 +48,7 @@ export class PieceFaller {
     this.gravityAcc = 0;
     this.lockAcc = 0;
     this.touching = false;
+    this.carried = this.down;
     if (!canPlace(this.board, SPAWN_X, 0)) {
       // 中央が塞がっていても、左右に空きがあればそこから出す
       const alt = [1, 3, 0, 4].find((x) => canPlace(this.board, x, 0));
@@ -59,6 +63,13 @@ export class PieceFaller {
     this.active = { coreId: this.deck[this.slot], slot: this.slot, rot: 0, x: SPAWN_X, y: 0 };
     return true;
   }
+
+  /** 下が押されているかを毎フレーム伝える。前のツモを落とした勢いは、次のツモに持ちこまない */
+  holdDown(on: boolean): void {
+    this.down = on;
+    if (!on) this.carried = false;
+  }
+  get softDropping(): boolean { return this.down && !this.carried; }
 
   get canAct(): boolean { return !this.paused && this.active !== null; }
   get grounded(): boolean { return !!this.active && !canPlace(this.board, this.active.x, this.active.y + 1); }
@@ -107,21 +118,21 @@ export class PieceFaller {
     if (!this.canAct) return [];
     const a = this.active!;
     const ev: FallerEvent[] = [];
+    const elapsed = this.softDropping ? dt * Math.max(1, this.timing.softDropRate) : dt;
     if (this.grounded) {
       if (!this.touching) {
         this.touching = true;
         ev.push({ type: 'touch' });
       }
       this.gravityAcc = 0;
-      // 接地中の下入力は「もう決めた」の意思表示として早めに固定する
-      this.lockAcc += this.softDropping ? dt * 4 : dt;
+      this.lockAcc += elapsed;
       if (this.lockAcc >= this.timing.lockDelayMs) ev.push(...this.lock(false, 0));
       return ev;
     }
     this.touching = false;
     this.lockAcc = 0;
-    const step = Math.max(8, this.softDropping ? Math.min(this.timing.softDropMs, this.timing.gravityMs) : this.timing.gravityMs);
-    this.gravityAcc += dt;
+    const step = Math.max(8, this.timing.gravityMs);
+    this.gravityAcc += elapsed;
     while (this.gravityAcc >= step && !this.grounded) {
       this.gravityAcc -= step;
       a.y++;

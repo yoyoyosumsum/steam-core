@@ -23,7 +23,7 @@ test('灯り番は、画面にあるボタンの名前でやり直しを教え�
   // 指だけで、教わりながら最初の1つを左端に置き間違える
   for (let i = 0; i < 200 && (await probe(page)).practice !== 'retry'; i++) {
     const p = await probe(page);
-    await pad(p.canAct ? (p.x > 0 ? '◀' : '▲') : p.practice === 'move' ? '◀' : 'A').tap();
+    await pad(p.canAct ? (p.x > 0 ? '◀' : '▲') : p.practice === 'move' ? (p.x > 2 ? '◀' : '▶') : 'A').tap();
     await page.waitForTimeout(80);
   }
   expect((await probe(page)).practice).toBe('retry');

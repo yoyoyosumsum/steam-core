@@ -27,6 +27,9 @@ const lerpColor = (a: number, b: number, t: number): number => {
 
 type Gate = { door: Phaser.GameObjects.Image; arch: Phaser.GameObjects.Image };
 
+/** 起きているカンテラの頭の灯り。直って通路の灯りがつくまでは、ここだけが明るい */
+const HEAD = { up: 56, r: 118, color: 0xffb868 } as const;
+
 /** 1つの場所（街・地下の通路）の見た目と当たり判定。直したNPCの数に応じて灯り・歯車・蒸気・水路が動き出す */
 export class TownWorld {
   readonly w: number;
@@ -57,6 +60,8 @@ export class TownWorld {
   /** 居眠り中の相手。頭の上に寝息が出る */
   private dozing: NpcId | null = null;
   private snoreAcc = 0;
+  /** 居眠りする相手の頭の灯り。level 0=眠っている 1=起きている */
+  private head: { x: number; y: number; level: number; img: Phaser.GameObjects.Image; halo: Phaser.GameObjects.Image } | null = null;
   private flow = 0;
 
   constructor(readonly scene: Phaser.Scene, readonly area: AreaDef) {
@@ -85,6 +90,13 @@ export class TownWorld {
     this.lights = area.lights.map((l, i) => ({ x: l.x * TILE, y: l.y * TILE, img: mk(l.color), zone: l.zone, r: l.r, seed: i * 1.7 }));
     this.heroLight = mk(0xffd9a0);
     this.bossLight = mk(0xff4020);
+    const sleeper = area.npcs.find((id) => NPCS[id].dialogue.wake);
+    if (sleeper) {
+      const x = NPC_POS[sleeper].x * TILE;
+      const y = NPC_POS[sleeper].y * TILE - HEAD.up;
+      const halo = scene.add.image(x, y, 'fx_glow').setTint(HEAD.color).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.light + 1).setAlpha(0);
+      this.head = { x, y, level: 0, img: mk(HEAD.color), halo };
+    }
     this.lightMap = scene.add.renderTexture(-LM, -LM, (scene.scale.width + LM * 2) / LS, (scene.scale.height + LM * 2) / LS).setScale(LS).setOrigin(0, 0).setScrollFactor(0)
       .setDepth(DEPTH.light).setBlendMode(Phaser.BlendModes.MULTIPLY);
     if (scene.game.renderer.type === Phaser.CANVAS) {
@@ -121,13 +133,24 @@ export class TownWorld {
     if (alive) { this.dozing = null; s.play(`npc-${id}-idle`, true); }
     else if (NPCS[id].dialogue.wake) this.doze(id, true);
     else { s.stop(); s.setTexture(`npc_${id}`, 0); }
+    if (this.head && NPCS[id].dialogue.wake) this.head.level = alive ? 1 : 0;
   }
-  /** 居眠りする相手を、眠らせる・起こす。起きても、直るまで灯りは弱い */
+  /** 居眠りする相手を、眠らせる・起こす。起きると頭と周りだけが明るくなる（通路の灯りは、直るまでつかない） */
   doze(id: NpcId, asleep: boolean): void {
     this.dozing = asleep ? id : null;
     this.snoreAcc = 0;
     this.npcs[id]?.play(`npc-${id}-${asleep ? 'doze' : 'awake'}`, true);
+    this.lightHead(!asleep);
   }
+  /** 起きるときは ぽっ、ぽっ、と灯り、眠るときは ゆっくり消える */
+  private lightHead(on: boolean): void {
+    const { head } = this;
+    if (!head) return;
+    this.scene.tweens.killTweensOf(head);
+    this.scene.tweens.add({ targets: head, level: on ? 1 : 0, duration: on ? 420 : 1100, ease: on ? 'Bounce.easeOut' : 'Sine.easeInOut' });
+  }
+  /** 頭の灯りの強さ 0..1（E2E とデバッグ用） */
+  get headLight(): number { return this.head?.level ?? 0; }
 
   /** 1体直ったときに、その区画の灯りを順番につけていく */
   async wakeZone(id: NpcId): Promise<void> {
@@ -240,6 +263,8 @@ export class TownWorld {
     const { alarm, peace } = this.mood;
     const { off, on, by } = this.area.ambient;
     const v = by ? this.zoneOn[by] : this.mood.v;
+    const glow = this.head ? this.head.level * (0.95 + 0.05 * Math.sin(now / 130)) : 0;
+    this.head?.halo.setAlpha(glow * 0.4);
     if (this.flatShade) { this.flatShade.setAlpha(peace ? 0 : 0.52 - 0.42 * v); return; }
     let amb = lerpColor(off, on, v);
     if (alarm) amb = lerpColor(amb, 0xc98a86, alarm * (0.62 + 0.16 * Math.sin(now / 420)));
@@ -257,6 +282,7 @@ export class TownWorld {
     // 街では、昼に近づくほど灯りは控えめに
     const k = by ? 0.72 : 0.78 - 0.38 * v;
     for (const l of this.lights) put(l.img, l.x, l.y, l.r, (l.zone ? this.zoneOn[l.zone] : 1) * k * (0.94 + 0.06 * Math.sin(now / 170 + l.seed * 5)));
+    if (this.head) put(this.head.img, this.head.x, this.head.y, HEAD.r, glow);
     put(this.heroLight, hx, hy - 20, 74, 0.34 * (1 - v));
     if (alarm && this.boss) put(this.bossLight, this.boss.x, this.boss.y - 60, 190, 0.6 + 0.25 * Math.sin(now / 260));
     rt.endDraw();

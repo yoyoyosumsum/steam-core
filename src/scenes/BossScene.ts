@@ -47,7 +47,6 @@ export class BossScene extends Phaser.Scene {
   private cue!: Phaser.GameObjects.Container;
   private cuePlate!: Phaser.GameObjects.Text;
   private perfectShown = false;
-  private softLocked = false;
   private halfShown = false;
   private barkIndex = 0;
   private lastSec = 99;
@@ -63,23 +62,18 @@ export class BossScene extends Phaser.Scene {
     this.defense = null;
     this.menu = null;
     this.auto = null;
-    this.perfectShown = this.softLocked = this.halfShown = false;
+    this.perfectShown = this.halfShown = false;
     this.barkIndex = 0;
     this.lastSec = 99;
     this.inFlight = 0;
 
     // デバッグパネルでの変更を即反映するため、値はその都度 BALANCE から読む
-    const timing = {
-      get gravityMs() { return debug.noGravity ? 1e9 : BALANCE.boss.gravityMs; },
-      get softDropMs() { return BALANCE.boss.softDropMs; },
-      get lockDelayMs() { return debug.noGravity ? 1e9 : BALANCE.boss.lockDelayMs; },
-    };
     const rules = {
       get damagePerCell() { return BALANCE.boss.damagePerCell; },
       get perfectMultiplier() { return BALANCE.boss.perfectMultiplier; },
       get coolBonusMaxMs() { return BALANCE.defense.coolBonusMaxMs; },
     };
-    this.session = new BossSession(this.boss, timing, rules);
+    this.session = new BossSession(this.boss, BALANCE.boss, rules);
     this.session.faller.paused = true;
 
     this.add.image(0, 0, 'bg_boss').setOrigin(0, 0);
@@ -307,12 +301,10 @@ export class BossScene extends Phaser.Scene {
       if (input.pressed('b') && f.rotate(-1)) audio.sfx('rotate', { pitch: 0.9 });
       if (input.repeated('left') && f.moveX(-1)) audio.sfx('move');
       if (input.repeated('right') && f.moveX(1)) audio.sfx('move');
-      // 固定した勢いで次のツモまで落とさないよう、下は押し直しを求める
-      if (!input.isDown('down')) this.softLocked = false;
-      f.softDropping = input.isDown('down') && !this.softLocked;
+      f.holdDown(input.isDown('down'));
       // 完成したら次のツモは宙で待つ。「いま撃て」の間を作る
       if (input.pressed('up')) this.handle(f.hardDrop());
-      else if (!this.perfectShown || f.softDropping) this.handle(f.update(dt));
+      else if (f.softDropping || !(this.perfectShown || debug.noGravity)) this.handle(f.update(dt));
       if (this.stateName === 'attack' && input.pressed('y')) this.release(false);
     }
     if (this.stateName !== 'attack') return;
@@ -340,7 +332,6 @@ export class BossScene extends Phaser.Scene {
     const f = this.session.faller;
     for (const e of events) {
       if (e.type !== 'locked') continue;
-      this.softLocked = true;
       const fit = this.sparkleMatches(e.piece.x, e.piece.y);
       audio.sfx(e.hard ? 'harddrop' : 'land', { pitch: 0.9 + fit * 0.06 });
       if (e.hard && e.rowsDropped > 1) this.fx.steam(FIELD_X + (e.piece.x + 1) * CELL, FIELD_Y + (e.piece.y + 2) * CELL, { n: 2, spread: 26, rise: 8, scale: 0.5, alpha: 0.6 });

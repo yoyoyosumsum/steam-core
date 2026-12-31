@@ -29,10 +29,10 @@ const GROUP_LABEL: Record<string, string> = {
 /** 表示名・最小・最大・刻み。ここに無い項目も自動で出る */
 const META: Record<string, [label: string, min: number, max: number, step: number]> = {
   'puzzle.gravityMs': ['落下 1マスms', 100, 4000, 50],
-  'puzzle.softDropMs': ['ソフト落下 ms', 10, 200, 5],
+  'puzzle.softDropRate': ['下を押したときの倍率', 1, 20, 0.1],
   'puzzle.lockDelayMs': ['固定までの猶予 ms', 0, 2000, 20],
   'boss.gravityMs': ['落下 1マスms', 100, 3000, 50],
-  'boss.softDropMs': ['ソフト落下 ms', 10, 200, 5],
+  'boss.softDropRate': ['下を押したときの倍率', 1, 20, 0.1],
   'boss.lockDelayMs': ['固定までの猶予 ms', 0, 1500, 20],
   'boss.attackMs': ['攻撃ターン ms', 5000, 90000, 500],
   'boss.defenseMs': ['守備ターン ms', 3000, 40000, 500],
@@ -48,6 +48,7 @@ const META: Record<string, [label: string, min: number, max: number, step: numbe
   'input.dasMs': ['連続入力の開始 ms', 60, 400, 5],
   'input.arrMs': ['連続入力の間隔 ms', 10, 150, 5],
   'town.walkSpeed': ['歩く速さ', 40, 400, 2],
+  'town.runRate': ['走る倍率', 1, 4, 0.1],
   'giant.hp': ['ボスHP', 20, 2000, 10],
   'giant.playerHp': ['自分のHP', 10, 500, 5],
 };

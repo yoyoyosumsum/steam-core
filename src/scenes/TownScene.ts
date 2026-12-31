@@ -80,6 +80,8 @@ export class TownScene extends Phaser.Scene {
       repaired: [...state.data.repairedNpcs],
       gateOpen: this.world.gateOpen,
       bossGateOpen: this.world.bossGateOpen,
+      choosing: this.dialog.choosing,
+      headLight: Math.round(this.world.headLight * 100) / 100,
       targets: Object.fromEntries([...this.area.npcs, ...(this.area.isTown ? ['boss' as const] : [])].map((id) => [id, talkSpot(id)])),
       exits: Object.fromEntries(this.area.exits.map((e) => [e.id, { ...exitEdge(e), dir: e.dir }])),
     }));

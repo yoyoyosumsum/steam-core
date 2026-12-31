@@ -63,7 +63,7 @@ export function solve(target: Board, deck: readonly CoreId[]): SolveResult {
   const filled = target.flat().filter((c) => c !== '.').length;
   const pieces = filled / 4;
   const fail = (reason: string, deadEnds = 0): SolveResult => ({ solvable: false, pieces: Math.ceil(pieces), orders: 0, tilings: 0, deadEnds, usedCores: [], solution: null, reason });
-  if (filled === 0) return fail('お題が空です');
+  if (filled === 0) return fail('完成図が空です');
   if (filled % 4 !== 0) return fail(`埋まるマスが ${filled} 個で、4の倍数ではありません`);
 
   const memo = new Map<string, Node>();

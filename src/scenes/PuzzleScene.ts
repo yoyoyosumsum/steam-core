@@ -5,10 +5,11 @@ import { boardToRows } from '../core/board';
 import type { Box } from '../core/cutOut';
 import type { FallerEvent } from '../core/faller';
 import { state } from '../core/gameState';
+import { PracticeGoal, type Practice } from '../core/practice';
 import { PuzzleSession } from '../core/puzzleSession';
 import { BALANCE } from '../data/balance';
 import { CORES } from '../data/cores';
-import { AFTER_RETRY_NOTICE, LESSONS, REPLAY_OPTIONS, REPLAY_PROMPT, STUCK_LAST_NOTICE, STUCK_NOTICE, type LessonStep, type Practice, type Spot } from '../data/lessons';
+import { AFTER_RETRY_NOTICE, LESSONS, REPLAY_OPTIONS, REPLAY_PROMPT, STUCK_LAST_NOTICE, STUCK_NOTICE, type LessonStep, type Spot } from '../data/lessons';
 import { NPCS } from '../data/npcs';
 import { ROWS, type CoreId, type DialogLine, type SolutionStep, type Topic } from '../types';
 import { bus, debug, setProbe } from '../systems/debug';
@@ -64,7 +65,9 @@ export class PuzzleScene extends Phaser.Scene {
   private autoplaying = false;
   private spot!: Spotlight;
   private prompt!: Phaser.GameObjects.Container;
-  private practice: { action: Practice; left: number; done: () => void } | null = null;
+  private practice: { action: Practice; goal: PracticeGoal; done: () => void } | null = null;
+  /** 左右移動の練習で、戻ってくる場所のしるし */
+  private home!: Phaser.GameObjects.Graphics;
   /** 教わりなおす（いちど教わったことも、もういちど話してもらう） */
   private replay = false;
   /** 置き間違えたまま。やり直すまで、やり直しの案内が点滅する */
@@ -92,8 +95,9 @@ export class PuzzleScene extends Phaser.Scene {
     this.monitor = new TargetMonitor(this, MONITOR_X, FIELD_Y);
     this.slots = new SlotBar(this, FIELD_X + FIELD_W / 2 - SLOT_BAR_W / 2, 2);
     this.buildLeftPanel();
-    this.questionLabel = text(this, MONITOR_X + FIELD_W / 2 + 8, 15, '', { color: '#9be07a', origin: [0.5, 0] });
+    this.questionLabel = text(this, MONITOR_X + FIELD_W / 2 + 18, 15, '', { color: '#9be07a', origin: [0.5, 0] });
     this.notice = text(this, FIELD_X + FIELD_W / 2, FIELD_Y + 96, '', { color: '#ffe08a', align: 'center', origin: [0.5, 0.5], outline: '#17131a' }).setDepth(50);
+    this.home = this.add.graphics().setDepth(41);
     this.dialog = new DialogBox(this, { y: BOX_MIDDLE });
     this.spot = new Spotlight(this);
     this.prompt = this.add.container(0, 0).setDepth(8600).setVisible(false);
@@ -171,7 +175,7 @@ export class PuzzleScene extends Phaser.Scene {
       ['move', `${L('left')}${L('right')} 動かす`],
       ['rotate', `${L('a')} / ${L('b')} 回す`],
       ['drop', `${L('up')} 落とす  ${L('down')} 速く`],
-      ['switch', multi ? `${L('l')} / ${L('r')} ツモ切替` : ''],
+      ['switch', multi ? `${L('l')}/${L('r')} モジュール切替` : ''],
       ['retry', input.device === 'touch' ? `左上の ${L('select')}` : `${L('select')} やり直し`],
     ];
     const teaching = !!this.session.npc.teacher && (this.mode === 'playing' || this.mode === 'lesson');
@@ -198,7 +202,7 @@ export class PuzzleScene extends Phaser.Scene {
     this.drawGauges();
     this.slots.setDeck(faller.deck, unlocked ? { animateFrom: faller.deck.length - 1 } : {});
     this.hintText.setText(this.session.question.hint ?? '');
-    this.questionLabel.setText(`お題 ${this.session.index + 1}／${this.session.total}`);
+    this.questionLabel.setText(`本来の形 ${this.session.index + 1}／${this.session.total}`);
     this.monitor.setTarget(this.session.target);
     await this.teach();
     this.mode = 'intro';
@@ -265,7 +269,7 @@ export class PuzzleScene extends Phaser.Scene {
     this.prompt.add([g, t]).setVisible(true);
     this.session.faller.paused = false;
     input.flush();
-    await new Promise<void>((done) => { this.practice = { action, left: times, done }; });
+    await new Promise<void>((done) => { this.practice = { action, goal: new PracticeGoal(action, this.session.faller.active?.x ?? 0, times), done }; });
     this.practice = null;
     this.session.faller.paused = true;
     audio.sfx('confirm');
@@ -280,7 +284,20 @@ export class PuzzleScene extends Phaser.Scene {
     else if (p.action === 'rotate') ok = this.inputRotate();
     else if (p.action === 'switch') ok = this.inputSwitch();
     else if (input.pressed('select')) { this.requestRetry(); ok = f.pieces.length === 0; }
-    if (ok && --p.left <= 0) p.done();
+    if (ok && p.goal.did(f.active?.x ?? 0)) p.done();
+  }
+
+  /** 元の場所から離れているあいだ、戻ってくる場所を点線で示す */
+  private drawHome(): void {
+    const g = this.home.clear();
+    const a = this.session.faller.active;
+    const p = this.practice;
+    if (p?.action !== 'move' || !a || a.x === p.goal.home) return;
+    const x = FIELD_X + p.goal.home * CELL;
+    const y = FIELD_Y + a.y * CELL;
+    const s = CELL * 2;
+    g.fillStyle(0xffe08a, Math.floor(this.time.now / 260) % 2 ? 1 : 0.55);
+    for (let i = 0; i < s; i += 8) g.fillRect(x + i, y, 4, 2).fillRect(x + i + 4, y + s - 2, 4, 2).fillRect(x, y + i + 4, 2, 4).fillRect(x + s - 2, y + i, 2, 4);
   }
 
   /** 教えてくれる相手のときだけ: もうお題の形にならない置き方をしたら声をかける */
@@ -320,7 +337,7 @@ export class PuzzleScene extends Phaser.Scene {
       if (input.pressed('start')) this.openPause();
       else if (!this.autoplaying) this.handleInput();
       if (this.mode === 'playing') {
-        faller.softDropping = !this.autoplaying && input.isDown('down');
+        faller.holdDown(!this.autoplaying && input.isDown('down'));
         if (!debug.noGravity || faller.softDropping) this.handleEvents(faller.update(step));
       }
     }
@@ -328,6 +345,7 @@ export class PuzzleScene extends Phaser.Scene {
     this.field.sync(faller, step);
     this.slots.update(faller.slot);
     this.updateGuide();
+    this.drawHome();
     const show = this.time.now < this.noticeUntil || (faller.blocked && this.mode === 'playing');
     if (faller.blocked && this.time.now >= this.noticeUntil) this.notice.setText(`もう 積めない！\n${input.label('select')} で やり直そう`);
     this.notice.setVisible(show);
@@ -535,7 +553,7 @@ export class PuzzleScene extends Phaser.Scene {
     const lines = this.add.container(0, 0, [
       text(this, GAME_W / 2, 206, `${def.name}「${def.nick}」を 手に入れた！`, { color: '#ffe08a', origin: [0.5, 0] }),
       text(this, GAME_W / 2, 234, def.desc, { align: 'center', origin: [0.5, 0] }),
-      text(this, GAME_W / 2, 292, `${input.label('l')} / ${input.label('r')} で ツモを切り替え。 落ちてくる途中でも 替えられる！`, { color: '#b9f0f5', origin: [0.5, 0] }),
+      text(this, GAME_W / 2, 292, `${input.label('l')} / ${input.label('r')} で モジュールを切り替え。 落ちてくる途中でも 替えられる！`, { color: '#b9f0f5', origin: [0.5, 0] }),
     ]).setAlpha(0);
     const next = text(this, GAME_W / 2, 326, `▼ ${input.label('a')}`, { color: '#f7dc86', origin: [0.5, 0] }).setVisible(false);
     const all = this.add.container(0, 0, [dim, glow, piece, lines, next]).setDepth(8000);
