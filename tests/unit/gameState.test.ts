@@ -17,26 +17,43 @@ const open = () => NPC_IDS.filter((id) => s.missingCores(NPCS[id]).length === 0 
 describe('コア解放の導線', () => {
   it('最初は1体目だけ挑める', () => {
     expect(s.data.unlockedCores).toEqual(['CORE_1']);
+    expect(open()).toEqual(['lantern']);
+    expect(s.missingCores(NPCS.boiler)).toEqual(['CORE_2']);
+    expect(s.missingCores(NPCS.spark)).toEqual(['CORE_3', 'CORE_4']);
+  });
+  it('1体目→2体目→3体目と一本道で、4種そろうと残り3体が同時に開く', () => {
+    expect(s.completeNpc(NPCS.lantern)).toEqual(['CORE_2']);
     expect(open()).toEqual(['boiler']);
-    expect(s.missingCores(NPCS.spark)).toEqual(['CORE_2', 'CORE_3']);
-  });
-  it('1体目→2体目→3体目と一本道で、4種そろうと残り2体が同時に開く', () => {
-    expect(s.completeNpc(NPCS.boiler)).toEqual(['CORE_2']);
+    expect(s.completeNpc(NPCS.boiler)).toEqual(['CORE_3']);
     expect(open()).toEqual(['valve']);
-    expect(s.completeNpc(NPCS.valve)).toEqual(['CORE_3']);
-    expect(open()).toEqual(['spark']);
-    expect(s.completeNpc(NPCS.spark)).toEqual(['CORE_4']);
+    expect(s.completeNpc(NPCS.valve)).toEqual(['CORE_4']);
     expect(s.data.unlockedCores).toEqual(['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4']);
-    expect(open()).toEqual(['clock', 'furnace']);
+    expect(open()).toEqual(['spark', 'clock', 'furnace']);
     expect(s.bossReady).toBe(false);
   });
-  it.each([[['clock', 'furnace']], [['furnace', 'clock']]] as [NpcId[]][])('後半は %s の順でもボスに挑める', (order) => {
-    (['boiler', 'valve', 'spark'] as const).forEach((id) => s.completeNpc(NPCS[id]));
-    s.completeNpc(NPCS[order[0]]);
-    expect(open()).toEqual([order[1]]);
-    expect(s.bossReady).toBe(false);
-    s.completeNpc(NPCS[order[1]]);
+  it.each([[['spark', 'clock', 'furnace']], [['furnace', 'clock', 'spark']], [['clock', 'furnace', 'spark']]] as [NpcId[]][])('後半は %s の順でもボスに挑める', (order) => {
+    (['lantern', 'boiler', 'valve'] as const).forEach((id) => s.completeNpc(NPCS[id]));
+    order.forEach((id, i) => {
+      expect(open()).toContain(id);
+      expect(s.bossReady).toBe(false);
+      s.completeNpc(NPCS[id]);
+      expect(open()).toHaveLength(2 - i);
+    });
     expect(s.bossReady).toBe(true);
+  });
+  it('街の明るさは、地下の灯り番を数えずに、街の5体だけで決まる', () => {
+    s.completeNpc(NPCS.lantern);
+    expect(s.townRestored).toBe(0);
+    s.completeNpc(NPCS.boiler);
+    expect(s.townRestored).toBeCloseTo(1 / 5);
+    NPC_IDS.forEach((id) => s.completeNpc(NPCS[id]));
+    expect(s.townRestored).toBe(1);
+  });
+  it('いちどだけのことは、2回目からは false', () => {
+    expect(s.see('retry')).toBe(true);
+    expect(s.see('retry')).toBe(false);
+    expect(s.hasSeen('retry')).toBe(true);
+    expect(s.hasSeen('switch')).toBe(false);
   });
   it('同じNPCを直し直しても二重に数えない', () => {
     s.completeNpc(NPCS.boiler);
@@ -62,6 +79,8 @@ describe('セーブ', () => {
     s.completeNpc(NPCS.boiler);
     s.data.introSeen = true;
     s.data.playerPos = { x: 120, y: 340 };
+    s.data.area = 'bend';
+    s.see('screen');
     s.save();
     const t = new GameState(() => mem);
     expect(t.hasSave()).toBe(true);
@@ -84,10 +103,37 @@ describe('セーブ', () => {
     expect(s.data.unlockedCores).toEqual(['CORE_1']);
   });
   it('一部が壊れたセーブは、読める部分だけ拾う', () => {
-    mem.setItem('steam-core-save-v1', JSON.stringify({ version: 1, unlockedCores: 'x', repairedNpcs: ['boiler', 'ghost', 'boiler'], playerPos: { x: 'a' }, playMs: -5 }));
+    mem.setItem('steam-core-save-v1', JSON.stringify({ version: 1, unlockedCores: 'x', repairedNpcs: ['boiler', 'ghost', 'boiler'], area: 'moon', seen: ['retry', 'ghost'], playerPos: { x: 'a' }, playMs: -5 }));
     expect(s.load()).toBe(true);
-    expect(s.data).toMatchObject({ unlockedCores: ['CORE_1'], repairedNpcs: ['boiler'], playerPos: null, playMs: 0, retries: 0 });
+    expect(s.data).toMatchObject({ unlockedCores: ['CORE_1'], repairedNpcs: ['boiler'], area: 'cellar', seen: ['retry'], playerPos: null, playMs: 0, retries: 0 });
     expect(() => s.missingCores(NPCS.valve)).not.toThrow();
+  });
+  describe('地下の通路ができる前のセーブ', () => {
+    const old = (d: object) => mem.setItem('steam-core-save-v1', JSON.stringify({ version: 1, unlockedCores: ['CORE_1'], repairedNpcs: [], bossCleared: false, introSeen: true, playerPos: { x: 515, y: 1101 }, playMs: 0, retries: 0, ...d }));
+    it('だれも直していなければ、街の同じ場所から。地下へ下りて灯り番に会える', () => {
+      old({});
+      expect(s.load()).toBe(true);
+      expect(s.data).toMatchObject({ area: 'town', playerPos: { x: 515, y: 1101 }, repairedNpcs: [] });
+      expect(open()).toEqual(['lantern']);
+    });
+    it.each([
+      [['boiler'], ['CORE_1', 'CORE_2'], ['valve']],
+      [['boiler', 'valve'], ['CORE_1', 'CORE_2', 'CORE_3'], ['spark', 'clock', 'furnace']],
+      [['boiler', 'valve', 'spark'], ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'], ['clock', 'furnace']],
+    ])('%s を直したところから、手詰まりにならずに続けられる', (repairedNpcs, unlockedCores, next) => {
+      old({ repairedNpcs, unlockedCores });
+      expect(s.load()).toBe(true);
+      expect(s.isRepaired('lantern')).toBe(true);
+      expect(open()).toEqual(next);
+      open().forEach((id) => s.completeNpc(NPCS[id]));
+      open().forEach((id) => s.completeNpc(NPCS[id]));
+      expect(s.bossReady).toBe(true);
+    });
+    it('ボス前・クリア後のセーブは、そのままボス前・クリア後', () => {
+      old({ repairedNpcs: ['boiler', 'valve', 'spark', 'clock', 'furnace'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'], bossCleared: true });
+      s.load();
+      expect([s.bossReady, s.data.bossCleared]).toEqual([true, true]);
+    });
   });
   it('storage が使えない環境でも落ちない', () => {
     const none = new GameState(() => null);

@@ -43,7 +43,7 @@ describe('通常NPC戦', () => {
   });
 
   it('1体目のQ2クリア直後にだけコア2が解放され、ツモが2枠になる', () => {
-    const s = new PuzzleSession(NPCS.boiler, timing);
+    const s = new PuzzleSession(NPCS.lantern, timing);
     solveQuestion(s);
     expect(s.advance()).toEqual({ unlocked: undefined });
     expect(s.faller.deck).toEqual(['CORE_1']);
@@ -53,8 +53,22 @@ describe('通常NPC戦', () => {
     expect(s.faller.slot).toBe(0);
   });
 
+  it('置き間違えて完成できなくなったときだけ stuck。やり直すと戻る', () => {
+    const s = new PuzzleSession(NPCS.lantern, timing);
+    expect(s.stuck).toBe(false);
+    play(s.faller, s.question.solution[0]);
+    expect(s.checkClear()).toBe(false);
+    expect(s.stuck).toBe(false);
+    s.faller.spawn();
+    play(s.faller, ['CORE_1', 0, 0]);
+    expect(s.checkClear()).toBe(false);
+    expect(s.stuck).toBe(true);
+    s.retry();
+    expect(s.stuck).toBe(false);
+  });
+
   it('やり直すと盤面が空になり、回数が1減る。問題番号は変わらない', () => {
-    const s = new PuzzleSession(NPCS.boiler, timing, 1);
+    const s = new PuzzleSession(NPCS.lantern, timing, 1);
     play(s.faller, ['CORE_1', 0, 0]);
     expect(s.checkClear()).toBe(false);
     expect(s.retry()).toBe('restarted');
@@ -75,7 +89,7 @@ describe('通常NPC戦', () => {
   });
 
   it('やり直し回数は問題をまたいで共有する', () => {
-    const s = new PuzzleSession(NPCS.boiler, timing);
+    const s = new PuzzleSession(NPCS.lantern, timing);
     s.retry();
     solveQuestion(s);
     s.advance();
@@ -95,7 +109,7 @@ describe('通常NPC戦', () => {
   });
 
   it('クリア演出中のやり直し連打で回数が減らない', () => {
-    const s = new PuzzleSession(NPCS.boiler, timing);
+    const s = new PuzzleSession(NPCS.lantern, timing);
     solveQuestion(s);
     s.retry();
     expect(s.retriesUsed).toBe(0);
@@ -103,8 +117,8 @@ describe('通常NPC戦', () => {
   });
 
   it('範囲外の開始番号でも落ちない（デバッグ用URL）', () => {
-    expect(new PuzzleSession(NPCS.boiler, timing, 99).index).toBe(2);
-    expect(new PuzzleSession(NPCS.boiler, timing, -1).index).toBe(0);
+    expect(new PuzzleSession(NPCS.lantern, timing, 99).index).toBe(2);
+    expect(new PuzzleSession(NPCS.lantern, timing, -1).index).toBe(0);
   });
 });
 

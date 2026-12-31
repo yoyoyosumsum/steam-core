@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { advanceUntil, expect, openWith, probe, test, waitProbe, waitScene, type Seed } from './helpers';
 
-const ALL: Seed = { repairedNpcs: ['boiler', 'valve', 'spark', 'clock', 'furnace'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] };
+const ALL: Seed = { repairedNpcs: ['lantern', 'boiler', 'valve', 'spark', 'clock', 'furnace'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] };
 const panel = (page: Page) => page.locator('#dbg');
 async function openPanel(page: Page): Promise<void> {
   await page.keyboard.press('F2');
@@ -82,7 +82,7 @@ test('コアと修理状態の切替が街に即反映される', async ({ page 
   await panel(page).getByRole('button', { name: /コア3/ }).click();
   expect(await page.evaluate(() => window.__GAME__.state.data.unlockedCores)).toEqual(['CORE_1']);
   await button(page, '全員直す').click();
-  await waitProbe(page, (p) => p.repaired.length === 5);
+  await waitProbe(page, (p) => p.repaired.length === 6);
 });
 
 test('数値の調整が即効き、再読み込みしても残る', async ({ page }) => {

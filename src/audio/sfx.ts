@@ -115,6 +115,7 @@ export const SFX: Record<SfxKey, (s: Sfx) => void> = {
 
 interface Voice { type: ToneOpts['type']; /** この中から順不同に選ぶ */ f: number[]; d: number; v: number; slide?: number; lp?: number; noise?: number; sub?: boolean }
 const VOICES: Record<VoiceId, Voice> = {
+  lantern: { type: 'triangle', f: [330, 392, 440, 294], d: 0.06, v: 0.4, slide: 1.18, lp: 1600 },
   boiler: { type: 'square', f: [147, 131, 165], d: 0.06, v: 0.3, lp: 900 },
   valve: { type: 'pulse25', f: [494, 587, 740], d: 0.05, v: 0.2, slide: 1.35 },
   spark: { type: 'pulse12', f: [370, 415, 392], d: 0.034, v: 0.26, noise: 0.3 },
@@ -136,7 +137,7 @@ export const SFX_LEVEL: Record<SfxKey, number> = {
   release: 1.98, releasePerfect: 1.02, hit: 2.13, hitPerfect: 1.1, tick: 4.08, timeup: 0.72, turn: 1.23, block: 6.65, hurt: 2.41, zap: 3.94, cool: 0.88, warn: 1.8, bossDown: 0.65,
 };
 export const VOICE_LEVEL: Record<VoiceId, number> = {
-  boiler: 1.03, valve: 3.46, spark: 2.17, clock: 0.94, furnace: 1.35, hero: 4.08, giant: 0.95, narr: 1.77, system: 1.78,
+  lantern: 1.2, boiler: 1.03, valve: 3.46, spark: 2.17, clock: 0.94, furnace: 1.35, hero: 4.08, giant: 0.95, narr: 1.77, system: 1.78,
 };
 
 export function playSfx(kit: Kit, key: SfxKey, t: number, out: AudioNode, pitch = 1): void {

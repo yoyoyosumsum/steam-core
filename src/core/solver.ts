@@ -44,6 +44,21 @@ function movesFrom(b: Board, target: Board, deck: readonly CoreId[]): Move[] {
   return out;
 }
 
+/** この盤面から、まだお題を完成できるか。置いたあとに動かせないので、false なら積み直すしかない */
+export function canFinish(board: Board, target: Board, deck: readonly CoreId[]): boolean {
+  if (board.some((row, y) => row.some((c, x) => c !== '.' && c !== target[y][x]))) return false;
+  const dead = new Set<string>();
+  const visit = (b: Board): boolean => {
+    if (isExactMatch(b, target)) return true;
+    const key = keyOf(b);
+    if (dead.has(key)) return false;
+    if (movesFrom(b, target, deck).some((m) => visit(m.board))) return true;
+    dead.add(key);
+    return false;
+  };
+  return visit(board);
+}
+
 export function solve(target: Board, deck: readonly CoreId[]): SolveResult {
   const filled = target.flat().filter((c) => c !== '.').length;
   const pieces = filled / 4;

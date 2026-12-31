@@ -15,7 +15,7 @@ const at = (tx: number, ty: number): string => TOWN_ROWS[ty]?.[tx] ?? '#';
 const tileAt = (x: number, y: number): string => at(Math.floor(x / T), Math.floor(y / T));
 
 /** 小石を敷いた路面。rowH段ごとに幅のゆらぐ石を並べる */
-function stones(x: number, y: number, rowH: number, w: number, tones: readonly string[], gap: string, hi: string, lo: string, seed: number): string {
+export function stones(x: number, y: number, rowH: number, w: number, tones: readonly string[], gap: string, hi: string, lo: string, seed: number): string {
   const r = Math.floor(y / rowH);
   const ly = y - r * rowH;
   const off = Math.floor(h2(r, 7, seed) * w);
@@ -236,7 +236,16 @@ function details(p: Parameters<Painter>[0]): void {
       p.ellipse(x + off, y + 2, r, r * 0.8, row === 0 ? '#a99aa0' : '#b9aaab').ellipse(x + off - 1, y, r - 1, r * 0.7, row === 0 ? '#c4b6b2' : '#d3c7c0').ellipse(x + off - 2, y - 2, r * 0.6, r * 0.4, '#e6dcd2');
     }
   };
-  for (let row = 0; row < 11; row++) puffRow(row, (row % 2) * 5);
+  for (let row = 0; row < 14; row++) puffRow(row, (row % 2) * 5);
+
+  // 雲海をわたる渡り板。手すりと支柱、地下へ下りる段
+  const gy = 36 * T;
+  for (const x of [17 * T, 21 * T - 3]) {
+    p.rect(x, gy - 2, 3, 3 * T + 2, PAL.brass1).rect(x, gy - 2, 1, 3 * T + 2, PAL.brass3).rect(x + 2, gy - 2, 1, 3 * T + 2, PAL.brass0);
+    for (let y = gy - 3; y < 39 * T; y += 14) p.rect(x - 1, y, 5, 5, PAL.ink).rect(x, y + 1, 3, 3, PAL.brass2).rect(x, y + 1, 3, 1, PAL.brass3);
+  }
+  p.rect(17 * T + 3, gy - 2, 4 * T - 6, 2, PAL.iron3).rect(17 * T + 3, gy, 4 * T - 6, 1, '#2f2c37');
+  for (let j = 0; j < T; j++) p.rect(17 * T + 3, 38 * T + j, 4 * T - 6, 1, `rgba(23,19,26,${(0.75 * j / T).toFixed(3)})`);
 
   // 草むらの葉と小石
   for (let i = 0; i < 620; i++) {

@@ -3,12 +3,22 @@ import type { Painter } from './pixelCanvas';
 import { buildingPainters } from './town/buildings';
 import { GROUND_TEX, groundPainter } from './town/ground';
 import { propPainters } from './town/props';
+import { tunnelPainter, tunnelProps, tunnelSize } from './town/tunnel';
+import { BEND, CELLAR, SHAFT } from '../data/tunnelMap';
+import type { AreaDef } from '../data/areaTypes';
 
 const t = (w: number, h: number, frames: number, note: string): TexDef => ({ w, h, frames, note });
 
-/** 街専用のタイル・建物・小物。どれも足元中央を基準に置く */
+const tunnel = (a: AreaDef): TexDef => t(tunnelSize(a).w, tunnelSize(a).h, 1, '地下の通路の一枚絵。tunnelMap.ts の地形から描く');
+
+/** 街と地下の通路専用のタイル・建物・小物。どれも足元中央を基準に置く */
 export const TOWN_TEX: Record<string, TexDef> = {
   town_ground: t(GROUND_TEX.w, GROUND_TEX.h, 1, '街の地面と壁の一枚絵。townMap.ts の地形から描く'),
+  tunnel_cellar: tunnel(CELLAR),
+  tunnel_bend: tunnel(BEND),
+  tunnel_shaft: tunnel(SHAFT),
+  tunnel_lamp: t(28, 38, 2, '地下の壁掛けランプ 0=消灯 1=点灯'),
+  tunnel_stove: t(40, 68, 5, '灯り番のストーブとやかん 0=冷 1..4=火'),
   town_water: t(128, 40, 1, '水路の水面。横につなげて流す'),
   town_house_a: t(128, 160, 2, '民家(緑屋根) 0=消灯 1=点灯'),
   town_house_b: t(128, 160, 2, '民家(赤屋根) 0=消灯 1=点灯'),
@@ -43,4 +53,4 @@ export const TOWN_TEX: Record<string, TexDef> = {
   town_confetti: t(8, 8, 4, 'お祝いの紙ふぶき'),
   town_heat: t(32, 32, 2, '戦闘突入で飛ぶ熱源セル'),
 };
-export const townPainters: Record<string, Painter> = { town_ground: groundPainter, ...buildingPainters, ...propPainters };
+export const townPainters: Record<string, Painter> = { town_ground: groundPainter, ...buildingPainters, ...propPainters, tunnel_cellar: tunnelPainter(CELLAR), tunnel_bend: tunnelPainter(BEND), tunnel_shaft: tunnelPainter(SHAFT), ...tunnelProps };

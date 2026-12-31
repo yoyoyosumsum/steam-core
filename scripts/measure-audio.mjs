@@ -12,7 +12,7 @@ const probe = await open();
 const keys = await probe.evaluate(async (m) => (await import(m)).keys, mod);
 const jobs = [
   ...keys.bgm.filter((k) => k !== 'town').map((k) => ({ k })),
-  ...[0, 1, 2, 3, 4, 5].map((layers) => ({ k: 'town', layers })),
+  ...[0, 1, 2, 3, 4, 5, 6].map((layers) => ({ k: 'town', layers })),
 ];
 const pages = await Promise.all([1, 2, 3].map(open));
 const bgm = [];

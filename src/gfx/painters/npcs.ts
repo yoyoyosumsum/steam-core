@@ -16,6 +16,67 @@ const npc = (draw: Draw): Painter => (p, f) => {
   draw((fn, dy = 0, dx = 0) => layer(p, fn, { grade: a.on ? undefined : brokenGrade, dy, dx }), a, p);
 };
 
+const COAT = ['#26223d', '#3a3560', '#564f88', '#8079b0'] as const;
+/** 直る前のカンテラ。くすみは浅く、生きてはいるが火が弱い、というくらいに */
+const dimGrade = (r: number, g: number, b: number): [number, number, number] => { const c = brokenGrade(r, g, b); return [(c[0] + r) / 2, (c[1] + g) / 2, (c[2] + b) / 2]; };
+type Mood = 'sleep' | 'awake' | 'on';
+/** 灯り番: ランタンの頭に綿の眉とひげ、紺の外套、油さしと杖 */
+const lanternBody = (part: Parameters<Draw>[0], m: Mood, t: number, bob: number): void => {
+  const nod = m === 'sleep' ? 2 + t : 0;
+  // 長靴
+  part((q) => { for (const x of [9, 17]) q.rect(x, 34, 6, 5, PAL.wood1).rect(x, 34, 2, 4, PAL.wood2).rect(x - 1, 37, 7, 2, PAL.wood0); });
+  // 杖（左手）
+  part((q) => { q.rect(4, 19, 1, 20, PAL.wood2).rect(5, 19, 1, 20, PAL.wood0); q.sprite(3, 15, ['.bbb.', 'bY.yb', 'b...b', '....b', '...bb'].map((r) => r), { b: PAL.brass1, Y: PAL.brass3, y: PAL.brass2 }); });
+  // 外套。真鍮のボタンと腰のベルト
+  part((q) => {
+    ball(q, 15.5, 28, 9.6, 9, COAT, 0.3);
+    for (let j = 0; j < 6; j++) q.rect(6 - (j > 2 ? 1 : 0), 31 + j, 19 + (j > 2 ? 2 : 0), 1, j === 5 ? COAT[0] : COAT[1]).rect(7, 31 + j, 4, 1, COAT[2]);
+    q.rect(15, 21, 1, 16, COAT[0]);
+    for (const y of [25, 29, 34]) q.rect(16, y, 2, 2, PAL.brass2).px(16, y, PAL.brass3);
+    q.rect(6, 31, 19, 2, PAL.wood1).rect(6, 31, 19, 1, PAL.wood2).rect(13, 31, 4, 2, PAL.brass2).rect(13, 31, 4, 1, PAL.brass3);
+  }, bob);
+  // 右手の油さし
+  const lift = m === 'on' ? [0, -1, -2, -1][t] : 0;
+  part((q) => {
+    pipe(q, [[23, 24], [26, 27], [26.5, 30 + lift]], 5, COAT);
+    ball(q, 26.5, 31 + lift, 2.2, 2.2, R.cream, 0);
+    q.rect(24, 32 + lift, 6, 5, PAL.copper1).rect(24, 32 + lift, 2, 5, PAL.copper3).rect(24, 32 + lift, 6, 1, PAL.copper2).line(29, 33 + lift, 31, 30 + lift, PAL.copper2);
+  }, bob);
+  part((q) => { pipe(q, [[8, 24], [5, 27], [5, 29]], 5, COAT); ball(q, 5, 30, 2.2, 2.2, R.cream, 0); }, bob);
+  // 頭: ランタン。ガラスの中の火が顔になっている
+  const g = m === 'on' ? ['#e98a45', '#f5ab58', '#ffc56e', PAL.hot4, '#fff3c4'] : m === 'awake' ? ['#7a3a2a', '#a65a35', '#cf8648', '#e3a862', '#efc98a'] : ['#33283a', '#47364a', '#5e4650', '#76564f', '#8a6856'];
+  part((q) => {
+    // 取っ手の輪とかさ
+    q.ellipse(15.5, 3, 3.4, 3, PAL.brass1).ellipse(15.5, 3, 1.8, 1.6, COAT[0]);
+    q.rect(12, 4, 8, 2, PAL.brass2).rect(12, 4, 8, 1, PAL.brass3);
+    for (let j = 0; j < 3; j++) q.rect(9 - j, 6 + j, 14 + j * 2, 1, j === 0 ? PAL.brass3 : j === 1 ? PAL.brass2 : PAL.brass0);
+    ball(q, 15.5, 13.5, 7.6, 6.4, g, 0.3);
+    q.rect(8, 10, 1, 7, PAL.brass2).rect(22, 10, 1, 7, PAL.brass0);
+    q.px(11, 10, PAL.white).px(11, 11, PAL.white).px(12, 10, PAL.white);
+    // 目
+    if (m === 'sleep') q.rect(11, 14, 3, 1, PAL.ink).rect(18, 14, 3, 1, PAL.ink);
+    else if (m === 'on' && t === 3) for (const x of [11, 17]) q.px(x, 14, PAL.ink).rect(x + 1, 13, 2, 1, PAL.ink).px(x + 3, 14, PAL.ink);
+    else for (const x of [12, 18]) q.rect(x, 12, 2, 3, PAL.ink).px(x, 12, PAL.white);
+  }, bob + nod);
+  // 綿の眉・ひげと、赤い鼻
+  part((q) => {
+    const by = m === 'sleep' ? 11 : m === 'on' ? 9 : 10;
+    q.rect(10, by, 4, 2, PAL.cream).rect(18, by, 4, 2, PAL.cream).px(9, by + 1, PAL.cream).px(22, by + 1, PAL.cream);
+    ball(q, 15.5, 21, 7, 4.6, R.cream, 0.3); q.rect(9, 17, 13, 3, R.cream[2]).rect(10, 17, 5, 2, R.cream[3]).rect(17, 17, 4, 2, R.cream[3]).rect(15, 18, 2, 1, R.cream[0]);
+    for (const [x, y] of [[11, 22], [14, 24], [18, 23], [20, 21]]) q.px(x, y, R.cream[1]);
+    if (m === 'on' && t % 3 === 0) q.rect(14, 19, 4, 2, PAL.hot1).rect(14, 19, 4, 1, PAL.white); else if (m === 'sleep') q.rect(15, 20, 2, 2, PAL.hot0); else q.rect(14, 20, 4, 1, PAL.hot1);
+    ball(q, 15.5, 16, 1.8, 1.6, R.red, 0);
+  }, bob + nod);
+};
+const lantern = npc((part, a, p) => {
+  lanternBody(part, a.on ? 'on' : 'sleep', a.t, a.bob);
+  if (a.on) { const s = [[24, 4], [6, 3], [25, 2], [7, 5]][a.t]; p.px(s[0], s[1], PAL.hot4); }
+});
+const lanternDoze: Painter = (p, f) => {
+  p.ellipse(16, 38, 12, 1.6, 'rgba(20,12,18,0.45)');
+  lanternBody((fn, dy = 0, dx = 0) => layer(p, fn, { grade: dimGrade, dy, dx }), f < 2 ? 'sleep' : 'awake', f % 2, f === 3 ? 1 : 0);
+};
+
 /** 門番オートマタ: 樽のようなボイラー胴、胸に大きな圧力計、門番の槍 */
 const boiler = npc((part, a) => {
   const slump = a.on ? 0 : 2;
@@ -224,5 +285,5 @@ const furnace = npc((part, a, p) => {
 });
 
 export const npcPainters: Record<string, Painter> = {
-  npc_boiler: boiler, npc_valve: valve, npc_spark: spark, npc_clock: clock, npc_furnace: furnace,
+  npc_lantern: lantern, npc_lantern_doze: lanternDoze, npc_boiler: boiler, npc_valve: valve, npc_spark: spark, npc_clock: clock, npc_furnace: furnace,
 };

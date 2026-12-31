@@ -5,31 +5,116 @@ import type { NpcDef, NpcId } from '../types';
  * 問題を足す・直すときは rows / solution を書き換えて `npm test` を回せば、
  * 物理ルール上で本当に完成図になるかを自動検証できる。
  */
-const boiler: NpcDef = {
-  id: 'boiler',
-  title: '門番オートマタ',
-  name: 'ボイラー1号',
+/** 坑道の灯り番。はじめて来た主人公に、この世界の直し方を教える */
+const lantern: NpcDef = {
+  id: 'lantern',
+  title: '坑道の灯り番',
+  name: 'カンテラ',
   maxRetries: 5,
   requiredCores: ['CORE_1'],
+  teacher: true,
   questions: [
     {
       deck: ['CORE_1'],
       rows: ['.BRRB.', '.BRRB.'],
       solution: [['CORE_1', 3, 1], ['CORE_1', 1, 3]],
-      hint: '……ミギノ モニター……\nオナジ カタチニ……',
+      teach: 'screen',
+      hint: 'お題と 見くらべながら\nゆっくりで いいぞい',
     },
     {
       deck: ['CORE_1'],
       rows: ['..RR..', '..BB..', '.BRRB.', '.BRRB.', '..BB..', '..RR..'],
       solution: [['CORE_1', 0, 2], ['CORE_1', 3, 1], ['CORE_1', 1, 3], ['CORE_1', 2, 2]],
       unlockAfter: 'CORE_2',
-      hint: '……ハミダシテモ……\nクズレナイ……',
+      teach: 'solid',
+      hint: 'はみ出しても 平気じゃ\nどっしり いこう！',
     },
     {
       deck: ['CORE_1', 'CORE_2'],
       rows: ['.BBBB.', '.BRRB.', '.BRRB.', '.BRRB.'],
       solution: [['CORE_1', 3, 1], ['CORE_1', 1, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
-      hint: 'オチテクル トチュウデモ\nツモヲ カエラレル！',
+      teach: 'switch',
+      hint: 'コア2の 熱は\n一か所 だけじゃぞい',
+    },
+  ],
+  dialogue: {
+    broken: [
+      { who: 'narr', text: '＊ ランタン頭の 機械が 立ったまま\n　 舟を こいでいる。' },
+      { who: 'lantern', text: '……ぐう…… ぐおう…………', face: 0, speed: 60 },
+      { who: 'hero', text: '（あの…… だいじょうぶ ですか？）', face: 1 },
+    ],
+    wake: [
+      { who: 'lantern', text: 'ほわっ！？ ね 寝とらんぞ！\nいまのは 目を 閉じとった だけじゃ！', face: 2, shake: true },
+      { who: 'lantern', text: 'おや 見ない 顔じゃな。 上から 落ちてきた？\nそいつは 災難！ ほっほっほ！', face: 2 },
+      { who: 'lantern', text: 'わしは カンテラ。\nこの 坑道の 灯り番を しとる。', face: 1 },
+      { who: 'lantern', text: 'じゃが 胸の コアが すっかり 老いぼれてな。\nときどき ストンと 眠くなるんじゃ。', face: 1 },
+      { who: 'lantern', text: 'この世界の 機械は みんな コアで 動いとる。\nコアさえ 直せば また 元気に なる。', face: 1 },
+      { who: 'lantern', text: 'おや その 工具…… おまえさん 技師か！\nこりゃ 運が いい！', face: 2 },
+      { who: 'lantern', text: 'どうじゃ わしの コアを 直してみんか？\nやりかたは ぜんぶ 教えてやるぞい！', face: 2 },
+    ],
+    again: [
+      { who: 'lantern', text: '……ぐう……', face: 0, speed: 60 },
+      { who: 'lantern', text: 'ほわっ！ おお おまえさんか！\nわしの コアを 見てくれるのかい？', face: 2 },
+    ],
+    decline: [
+      { who: 'lantern', text: 'そうかい。 いつでも 起こしとくれ。\nわしは ここに…… おる……から……', face: 1 },
+      { who: 'lantern', text: '……ぐう…………', face: 0, speed: 60 },
+    ],
+    start: [
+      { who: 'lantern', text: 'よしきた！ それじゃあ\nわしの 胸の 中を 見せるぞい！', face: 2 },
+    ],
+    unlock: [
+      { who: 'lantern', text: 'おっ？ おっおっ！？\n胸の 奥で なんか 転がったぞい！', face: 2, shake: true },
+      { who: 'narr', text: '＊ コアの奥から 別のモジュールが\n　 ころがり出てきた！' },
+    ],
+    failed: [
+      { who: 'lantern', text: 'ありゃりゃ…… 残念だ……\nまた 眠気が……', face: 1 },
+      { who: 'lantern', text: '……ぐう…………', face: 0, speed: 60 },
+      { who: 'narr', text: '＊ また 眠ってしまった。\n　 起こせば もう一度 挑めそうだ。' },
+    ],
+    repaired: [
+      { who: 'lantern', text: 'シャキーーーン！！\n目が 冴える 冴える！', face: 2, shake: true },
+      { who: 'lantern', text: 'ほっほっほ！ 頭の てっぺんまで\n火が まわっとるぞい！', face: 2 },
+      { who: 'lantern', text: 'おまえさん 筋が いい。\n立派な 技師に なるぞい。', face: 1 },
+      { who: 'lantern', text: '上の 街の 連中も みんな 止まっとってな。\nその手で 直してやっとくれ。', face: 1 },
+      { who: 'lantern', text: 'そこを まっすぐ 上がれば 街じゃ。\n灯りは つけておいた！ いってこい！', face: 2 },
+    ],
+    after: [
+      [
+        { who: 'lantern', text: '門の前に ボイラー1号という\n石頭が おる。 まずは あいつからじゃ。', face: 1 },
+        { who: 'lantern', text: '見た目は いかついが 気の いい やつよ。\nわしのほうが 男前じゃがな！', face: 2 },
+      ],
+      [{ who: 'lantern', text: '間違えたら やり直せば いい。\n技師も 機械も おんなじじゃ。', face: 1 }],
+      [{ who: 'lantern', text: 'もう ちっとも 眠くないぞい！\nおかげで 夜が 長くてな！ ほっほっほ！', face: 2 }],
+    ],
+  },
+};
+
+const boiler: NpcDef = {
+  id: 'boiler',
+  title: '門番オートマタ',
+  name: 'ボイラー1号',
+  maxRetries: 5,
+  requiredCores: ['CORE_1', 'CORE_2'],
+  rewardCore: 'CORE_3',
+  questions: [
+    {
+      deck: ['CORE_1', 'CORE_2'],
+      rows: ['..RR..', '..BB..', '.RB...', '.RB...', '.BBBB.', '.RRRB.'],
+      solution: [['CORE_1', 0, 1], ['CORE_2', 2, 3], ['CORE_1', 1, 1], ['CORE_1', 2, 2]],
+      hint: '……ミギガワハ……\nスカスカデ……ヨイ……',
+    },
+    {
+      deck: ['CORE_1', 'CORE_2'],
+      rows: ['..BB..', '..RR..', '.BBBB.', '.BRRB.', 'BB..BB', 'RR..RR'],
+      solution: [['CORE_1', 0, 0], ['CORE_1', 0, 4], ['CORE_2', 1, 1], ['CORE_2', 2, 3], ['CORE_1', 0, 2]],
+      hint: '……モンノ カタチ……\nマンナカ……アケロ……',
+    },
+    {
+      deck: ['CORE_1', 'CORE_2'],
+      rows: ['..BB..', '..RR..', '.BBBB.', '.BRRB.', '.BRRB.', '.BBBB.'],
+      solution: [['CORE_2', 0, 1], ['CORE_2', 3, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3], ['CORE_1', 0, 2]],
+      hint: '……アカイ ネツヲ……\nマンナカニ……',
     },
   ],
   dialogue: {
@@ -40,7 +125,7 @@ const boiler: NpcDef = {
       { who: 'narr', text: '＊ 胸のコアが 冷えきっている。\n　 手持ちのモジュールで 直せそうだ。' },
     ],
     start: [
-      { who: 'hero', text: '（よし。 コアの形を よく見て……）', face: 1 },
+      { who: 'hero', text: '（よし。 二つの コアを 切り替えながら……）', face: 1 },
     ],
     failed: [
       { who: 'boiler', text: '……ザンネン……ダ……', face: 0, speed: 60 },
@@ -51,6 +136,7 @@ const boiler: NpcDef = {
       { who: 'boiler', text: 'おお……！ 見える！ 見えるぞ！\nなんと小さな 技師どのだ！', face: 2 },
       { who: 'boiler', text: '門番として 百年。\n門のほうが 先に開かなくなるとは\n思わなんだ。', face: 1 },
       { who: 'boiler', text: 'さあ 門を開けよう。\n街のみんなも 見てやってくれんか。', face: 2 },
+      { who: 'boiler', text: 'それと 礼に これを。\n番の あいだ 磨いておった コアだ。', face: 1 },
     ],
     after: [
       [
@@ -67,26 +153,26 @@ const valve: NpcDef = {
   title: '蒸気バルブ管理機',
   name: 'ヴァルヴ',
   maxRetries: 5,
-  requiredCores: ['CORE_1', 'CORE_2'],
-  rewardCore: 'CORE_3',
+  requiredCores: ['CORE_1', 'CORE_2', 'CORE_3'],
+  rewardCore: 'CORE_4',
   questions: [
     {
-      deck: ['CORE_1', 'CORE_2'],
-      rows: ['..RR..', '..BB..', '.RB...', '.RB...', '.BBBB.', '.RRRB.'],
-      solution: [['CORE_1', 0, 1], ['CORE_2', 2, 3], ['CORE_1', 1, 1], ['CORE_1', 2, 2]],
-      hint: 'シュー…… ミギガワ…\nスカスカ…………',
+      deck: ['CORE_1', 'CORE_2', 'CORE_3'],
+      rows: ['.BRRB.', '.RBBR.', '.RBBR.', '.BRRB.'],
+      solution: [['CORE_3', 1, 1], ['CORE_3', 0, 3], ['CORE_3', 0, 1], ['CORE_3', 1, 3]],
+      hint: 'シュー…… ワッカ……\nハンドルノ カタチ……',
     },
     {
-      deck: ['CORE_1', 'CORE_2'],
-      rows: ['..BB..', '..RR..', '.BBBB.', '.BRRB.', 'BB..BB', 'RR..RR'],
-      solution: [['CORE_1', 0, 0], ['CORE_1', 0, 4], ['CORE_2', 1, 1], ['CORE_2', 2, 3], ['CORE_1', 0, 2]],
-      hint: '……マンナカ……\nアケテ オイテ……',
+      deck: ['CORE_1', 'CORE_2', 'CORE_3'],
+      rows: ['.BBBB.', '.BRRB.', '.BRRB.', '.RBBR.', '..BB..', '..RR..'],
+      solution: [['CORE_1', 0, 2], ['CORE_3', 0, 1], ['CORE_3', 1, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
+      hint: '……アシモトハ……\nホソイ クダ…………',
     },
     {
-      deck: ['CORE_1', 'CORE_2'],
-      rows: ['..BB..', '..RR..', '.BBBB.', '.BRRB.', '.BRRB.', '.BBBB.'],
-      solution: [['CORE_2', 0, 1], ['CORE_2', 3, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3], ['CORE_1', 0, 2]],
-      hint: '……アカイノヲ……\nマンナカニ アツメテ…',
+      deck: ['CORE_1', 'CORE_2', 'CORE_3'],
+      rows: ['..BB..', '..RR..', '.BRRB.', '.RBBR.', 'BBRRBB', 'BRBBRB'],
+      solution: [['CORE_2', 1, 0], ['CORE_1', 2, 2], ['CORE_2', 2, 4], ['CORE_3', 0, 1], ['CORE_3', 1, 3], ['CORE_1', 0, 2]],
+      hint: 'シュー…… ゼンブ……\nゼンブ ツナイデ……',
     },
   ],
   dialogue: {
@@ -95,17 +181,18 @@ const valve: NpcDef = {
       { who: 'valve', text: '……シュー…… シュー…………', face: 0, speed: 70 },
       { who: 'valve', text: 'マワ……ラ……ナイ…………', face: 0, speed: 70 },
     ],
-    start: [{ who: 'hero', text: '（コアが 二種類いるみたいだ。\n　 切り替えながら 組んでみよう）', face: 1 }],
+    start: [{ who: 'hero', text: '（ななめの熱…… さっきの コア3だ！）', face: 2 }],
     failed: [{ who: 'valve', text: '……ザンネン……\nシュー…………', face: 0, speed: 60 }],
     repaired: [
       { who: 'valve', text: 'シュポーーーッ！\nまわる まわる！ まわるわあ！', face: 2, shake: true },
       { who: 'valve', text: 'アタシが止まると 街じゅうの\n蒸気が 迷子になっちゃうのよ。', face: 1 },
-      { who: 'valve', text: 'お礼に これ あげる。\n配管の奥に つまってた コアよ。', face: 2 },
+      { who: 'valve', text: 'お礼に これ あげる。 配管の奥で\nアツアツに なってた コアよ！', face: 2 },
     ],
     after: [
       [
         { who: 'valve', text: '東の配電盤に スパークって子が\nいるんだけど 最近 静かなのよねえ。', face: 1 },
         { who: 'valve', text: 'いつもは うるさいくらい\nバチバチ しゃべるのに。', face: 1 },
+        { who: 'valve', text: '時計塔の じいさんと 溶鉱炉の オヤジも\n止まったまま。 どこからでも お願いね！', face: 2 },
       ],
       [{ who: 'valve', text: '右に三回 左に一回。\nこれが 気持ちいいのよ。', face: 2 }],
     ],
@@ -117,26 +204,25 @@ const spark: NpcDef = {
   title: '配電盤技師',
   name: 'スパーク',
   maxRetries: 4,
-  requiredCores: ['CORE_1', 'CORE_2', 'CORE_3'],
-  rewardCore: 'CORE_4',
+  requiredCores: ['CORE_1', 'CORE_3', 'CORE_4'],
   questions: [
     {
-      deck: ['CORE_1', 'CORE_2', 'CORE_3'],
-      rows: ['.BRRB.', '.RBBR.', '.RBBR.', '.BRRB.'],
-      solution: [['CORE_3', 1, 1], ['CORE_3', 0, 3], ['CORE_3', 0, 1], ['CORE_3', 1, 3]],
-      hint: 'ビ……ビビ… ワッカ\nワッカノ カタチ……',
+      deck: ['CORE_1', 'CORE_3', 'CORE_4'],
+      rows: ['.RBBR.', '.BRRB.', '.BRRB.', '.RRRR.'],
+      solution: [['CORE_4', 3, 1], ['CORE_4', 0, 3], ['CORE_3', 1, 1], ['CORE_3', 0, 3]],
+      hint: 'ビビ…… カドカラ……\nカドヘ…………',
     },
     {
-      deck: ['CORE_1', 'CORE_2', 'CORE_3'],
-      rows: ['.BBBB.', '.BRRB.', '.BRRB.', '.RBBR.', '..BB..', '..RR..'],
-      solution: [['CORE_1', 0, 2], ['CORE_3', 0, 1], ['CORE_3', 1, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
-      hint: 'ビビ…… アシモトハ……\nホソク…………',
+      deck: ['CORE_1', 'CORE_3', 'CORE_4'],
+      rows: ['..BR..', '..RB..', '.RRRR.', '.BRRB.', '..RR..', '..BB..', '..BB..', '..RR..'],
+      solution: [['CORE_1', 0, 2], ['CORE_1', 2, 2], ['CORE_4', 2, 1], ['CORE_4', 1, 3], ['CORE_3', 0, 2]],
+      hint: '……デンチュウ……\nタカク…… ビビ……',
     },
     {
-      deck: ['CORE_1', 'CORE_2', 'CORE_3'],
-      rows: ['..BB..', '..RR..', '.BRRB.', '.RBBR.', 'BBRRBB', 'BRBBRB'],
-      solution: [['CORE_2', 1, 0], ['CORE_1', 2, 2], ['CORE_2', 2, 4], ['CORE_3', 0, 1], ['CORE_3', 1, 3], ['CORE_1', 0, 2]],
-      hint: 'ビ…… ゼンブ……\nゼンブ ツカエ……',
+      deck: ['CORE_1', 'CORE_3', 'CORE_4'],
+      rows: ['..RR..', '..BB..', 'BRBRRB', 'BRRBRB', '.BRRB.', '.RRRR.'],
+      solution: [['CORE_4', 3, 1], ['CORE_4', 0, 3], ['CORE_1', 3, 0], ['CORE_3', 0, 2], ['CORE_1', 1, 4], ['CORE_1', 2, 2]],
+      hint: 'ビ…… ハミダシテ……\nツナゲ…………',
     },
   ],
   dialogue: {
@@ -145,17 +231,17 @@ const spark: NpcDef = {
       { who: 'spark', text: '……ビ…… ビビ…………', face: 0, speed: 70 },
       { who: 'spark', text: 'デンキ…… ナナメニ……\nハシッテ…………', face: 0, speed: 70 },
     ],
-    start: [{ who: 'hero', text: '（ななめの熱…… さっきの コア3だ！）', face: 2 }],
+    start: [{ who: 'hero', text: '（びりびり する……！\n　 高熱コアの 出番かな）', face: 1 }],
     failed: [{ who: 'spark', text: 'ビ…… ザンネン…… ダ……', face: 0, speed: 60 }],
     repaired: [
       { who: 'spark', text: 'バチバチバチィッ！！\nっしゃあ 復活ゥ！！', face: 2, shake: true },
       { who: 'spark', text: 'お前が 直したのか？ マジで？\nその ちっこい手で？', face: 1 },
-      { who: 'spark', text: 'いいモン 見せてもらった礼だ。\n高熱コア 持ってけ！ 火傷すんなよ！', face: 2 },
+      { who: 'spark', text: 'いいモン 見せてもらった！\n街灯は ぜんぶ オレに まかせろ！', face: 2 },
     ],
     after: [
       [
-        { who: 'spark', text: '時計塔の じいさんと 溶鉱炉の オヤジ。\n残りは あの二台だ。', face: 1 },
-        { who: 'spark', text: 'どっちからでも いいぜ。\n今の お前なら いける。', face: 2 },
+        { who: 'spark', text: '時計塔の じいさんも 溶鉱炉の オヤジも\n気の いい やつらだぜ。', face: 1 },
+        { who: 'spark', text: 'だれが 相手でも 今の お前なら\nぜったい 直せる。', face: 2 },
       ],
       [{ who: 'spark', text: '街灯 ついたろ？ オレの仕事！\n……お前の おかげでもある。', face: 2 }],
     ],
@@ -167,25 +253,25 @@ const clock: NpcDef = {
   title: '時計塔の歯車番',
   name: 'クロック',
   maxRetries: 3,
-  requiredCores: ['CORE_1', 'CORE_3', 'CORE_4'],
+  requiredCores: ['CORE_2', 'CORE_3', 'CORE_4'],
   questions: [
     {
-      deck: ['CORE_1', 'CORE_3', 'CORE_4'],
-      rows: ['.RBBR.', '.BRRB.', '.BRRB.', '.RRRR.'],
-      solution: [['CORE_4', 3, 1], ['CORE_4', 0, 3], ['CORE_3', 1, 1], ['CORE_3', 0, 3]],
-      hint: '……チク…………\n…………タク……',
+      deck: ['CORE_2', 'CORE_3', 'CORE_4'],
+      rows: ['.BBBB.', '.BRRB.', '.RRRR.', '.BRRB.'],
+      solution: [['CORE_4', 2, 1], ['CORE_4', 1, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
+      hint: '……チク……ジュウジ…\n…………タク……',
     },
     {
-      deck: ['CORE_1', 'CORE_3', 'CORE_4'],
-      rows: ['..BR..', '..RB..', '.RRRR.', '.BRRB.', '..RR..', '..BB..', '..BB..', '..RR..'],
-      solution: [['CORE_1', 0, 2], ['CORE_1', 2, 2], ['CORE_4', 2, 1], ['CORE_4', 1, 3], ['CORE_3', 0, 2]],
-      hint: '……トウノ ヨウニ……\nタカク…………',
+      deck: ['CORE_2', 'CORE_3', 'CORE_4'],
+      rows: ['.BRRB.', '.RBBR.', '.RBBR.', '.RRRR.', '..BR..', '..BB..'],
+      solution: [['CORE_2', 0, 2], ['CORE_4', 0, 1], ['CORE_4', 3, 3], ['CORE_3', 0, 1], ['CORE_3', 1, 3]],
+      hint: '……トケイトウハ……\nネモトガ ホソイ……',
     },
     {
-      deck: ['CORE_1', 'CORE_3', 'CORE_4'],
-      rows: ['..RR..', '..BB..', 'BRBRRB', 'BRRBRB', '.BRRB.', '.RRRR.'],
-      solution: [['CORE_4', 3, 1], ['CORE_4', 0, 3], ['CORE_1', 3, 0], ['CORE_3', 0, 2], ['CORE_1', 1, 4], ['CORE_1', 2, 2]],
-      hint: '……ハグルマハ……\nハミダシテ カミアウ…',
+      deck: ['CORE_2', 'CORE_3', 'CORE_4'],
+      rows: ['.BBBB.', '.BRRB.', '.RBBR.', '.BRRB.', 'BR..RB', 'RR..RR'],
+      solution: [['CORE_4', 3, 0], ['CORE_4', 0, 4], ['CORE_3', 1, 1], ['CORE_3', 0, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
+      hint: '……フリコノ シタハ…\nアケテ オクレ……',
     },
   ],
   dialogue: {
@@ -215,25 +301,25 @@ const furnace: NpcDef = {
   title: '溶鉱炉の火夫',
   name: 'ファーネス',
   maxRetries: 3,
-  requiredCores: ['CORE_2', 'CORE_3', 'CORE_4'],
+  requiredCores: ['CORE_1', 'CORE_2', 'CORE_4'],
   questions: [
     {
-      deck: ['CORE_2', 'CORE_3', 'CORE_4'],
-      rows: ['.BBBB.', '.BRRB.', '.RRRR.', '.BRRB.'],
-      solution: [['CORE_4', 2, 1], ['CORE_4', 1, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
-      hint: '……ヒ…… ヒヲ……\nクベロ…………',
+      deck: ['CORE_1', 'CORE_2', 'CORE_4'],
+      rows: ['RB..BR', 'BB..BB', 'BRBBRB', 'RRRRRR'],
+      solution: [['CORE_4', 3, 0], ['CORE_4', 0, 4], ['CORE_1', 0, 2], ['CORE_2', 3, 0], ['CORE_2', 0, 4]],
+      hint: '……ルツボ……ダ……\nソコマデ…アツク……',
     },
     {
-      deck: ['CORE_2', 'CORE_3', 'CORE_4'],
-      rows: ['.BRRB.', '.RBBR.', '.RBBR.', '.RRRR.', '..BR..', '..BB..'],
-      solution: [['CORE_2', 0, 2], ['CORE_4', 0, 1], ['CORE_4', 3, 3], ['CORE_3', 0, 1], ['CORE_3', 1, 3]],
-      hint: '……ネモトハ……\n……ツメタクテ イイ……',
+      deck: ['CORE_1', 'CORE_2', 'CORE_4'],
+      rows: ['.RRRR.', '.BBBB.', '.BRRB.', '.RRRR.', '.BRRB.', '.BBBB.'],
+      solution: [['CORE_2', 0, 1], ['CORE_2', 3, 3], ['CORE_4', 3, 1], ['CORE_4', 0, 3], ['CORE_1', 2, 1], ['CORE_1', 2, 3]],
+      hint: '……ヒ…… ヒヲ……\nトジコメロ…………',
     },
     {
-      deck: ['CORE_2', 'CORE_3', 'CORE_4'],
-      rows: ['.BBBB.', '.BRRB.', '.RBBR.', '.BRRB.', 'BR..RB', 'RR..RR'],
-      solution: [['CORE_4', 3, 0], ['CORE_4', 0, 4], ['CORE_3', 1, 1], ['CORE_3', 0, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
-      hint: '……ロノ カタチダ……\nクチヲ アケテ オケ…',
+      deck: ['CORE_1', 'CORE_2', 'CORE_4'],
+      rows: ['.RRRR.', '.RBBR.', '.BBBB.', '.BRRB.', 'RBRRBR', 'RBBBBR'],
+      solution: [['CORE_1', 1, 0], ['CORE_1', 3, 4], ['CORE_1', 2, 2], ['CORE_2', 1, 1], ['CORE_2', 2, 3], ['CORE_4', 1, 1], ['CORE_4', 2, 3]],
+      hint: '……オレノ ロヲ……\nモウイチド………',
     },
   ],
   dialogue: {
@@ -258,7 +344,7 @@ const furnace: NpcDef = {
   },
 };
 
-export const NPCS: Record<NpcId, NpcDef> = { boiler, valve, spark, clock, furnace };
-export const NPC_IDS: readonly NpcId[] = ['boiler', 'valve', 'spark', 'clock', 'furnace'];
+export const NPCS: Record<NpcId, NpcDef> = { lantern, boiler, valve, spark, clock, furnace };
+export const NPC_IDS: readonly NpcId[] = ['lantern', 'boiler', 'valve', 'spark', 'clock', 'furnace'];
 /** コア不足のときのメッセージ（確定仕様の文言） */
 export const NEED_CORE_TEXT = 'まだコアが足りていないようだ';

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { BOSSES } from '../../src/data/bosses';
 import { advanceUntil, expect, openWith, playStep, probe, setDebug, tap, test, waitProbe, waitScene, type Seed } from './helpers';
 
-const READY: Seed = { repairedNpcs: ['boiler', 'valve', 'spark', 'clock', 'furnace'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] };
+const READY: Seed = { repairedNpcs: ['lantern', 'boiler', 'valve', 'spark', 'clock', 'furnace'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] };
 const BOSS = BOSSES.giant;
 const URL = '?scene=Boss&bossId=giant&skipIntro=true';
 const plan = (p: { blueprint: number }) => BOSS.blueprints[p.blueprint % BOSS.blueprints.length].solution;

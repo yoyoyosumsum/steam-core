@@ -1,7 +1,14 @@
 // セーブデータと進行判定。Phaser非依存（storage は差し替え可能）。
-import type { CoreId, NpcDef, NpcId } from '../types';
+import type { AreaId, CoreId, NpcDef, NpcId, Topic } from '../types';
 import { CORE_IDS, INITIAL_CORES } from '../data/cores';
-import { NPC_IDS } from '../data/npcs';
+import { NPC_IDS, NPCS } from '../data/npcs';
+import { TOWN } from '../data/townMap';
+
+const AREAS: readonly AreaId[] = ['cellar', 'bend', 'shaft', 'town'];
+const TOPICS: readonly Topic[] = ['screen', 'solid', 'switch', 'retry'];
+/** いちどだけ起きること。Topic は教わったこと、lantern=灯り番を起こした snore=いびきに気づいた town=街に出た */
+export type SeenKey = Topic | 'lantern' | 'snore' | 'town';
+const SEEN: readonly SeenKey[] = [...TOPICS, 'lantern', 'snore', 'town'];
 
 export interface SaveData {
   version: 1;
@@ -9,6 +16,9 @@ export interface SaveData {
   repairedNpcs: NpcId[];
   bossCleared: boolean;
   introSeen: boolean;
+  seen: SeenKey[];
+  area: AreaId;
+  /** area の中での足元px */
   playerPos: { x: number; y: number } | null;
   playMs: number;
   retries: number;
@@ -17,8 +27,21 @@ export interface StorageLike { getItem(k: string): string | null; setItem(k: str
 
 const KEY = 'steam-core-save-v1';
 const fresh = (): SaveData => ({
-  version: 1, unlockedCores: [...INITIAL_CORES], repairedNpcs: [], bossCleared: false, introSeen: false, playerPos: null, playMs: 0, retries: 0,
+  version: 1, unlockedCores: [...INITIAL_CORES], repairedNpcs: [], bossCleared: false, introSeen: false, seen: [], area: 'cellar', playerPos: null, playMs: 0, retries: 0,
 });
+
+const coresFrom = (npc: NpcDef): CoreId[] => [...npc.questions.map((q) => q.unlockAfter), npc.rewardCore].filter((c): c is CoreId => !!c);
+
+/**
+ * 地下の通路ができる前のセーブ（area が無い）を、いまの順番に合わせる。
+ * 1体目だった門番を直していれば灯り番も直した扱いにし、直した相手からもらえるコアを手元にそろえる。
+ */
+function migrate(d: SaveData): SaveData {
+  const repairedNpcs = NPC_IDS.filter((id) => d.repairedNpcs.includes(id) || (id === 'lantern' && d.repairedNpcs.includes('boiler')));
+  const earned = repairedNpcs.flatMap((id) => coresFrom(NPCS[id]));
+  if (!d.introSeen && !d.playerPos && !repairedNpcs.length) return d;
+  return { ...d, area: 'town', repairedNpcs, seen: repairedNpcs.length ? [...SEEN] : ['town'], unlockedCores: CORE_IDS.filter((c) => d.unlockedCores.includes(c) || earned.includes(c)) };
+}
 
 /** 壊れた・古いセーブでもゲームが落ちないよう、知っている値だけを拾い直す */
 function sanitize(raw: unknown): SaveData | null {
@@ -27,16 +50,19 @@ function sanitize(raw: unknown): SaveData | null {
   const pick = <T extends string>(v: unknown, known: readonly T[]): T[] => (Array.isArray(v) ? known.filter((k) => v.includes(k)) : []);
   const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
   const pos = d.playerPos as { x?: unknown; y?: unknown } | null | undefined;
-  return {
+  const data: SaveData = {
     version: 1,
     unlockedCores: CORE_IDS.filter((c) => INITIAL_CORES.includes(c) || pick(d.unlockedCores, CORE_IDS).includes(c)),
     repairedNpcs: pick(d.repairedNpcs, NPC_IDS),
     bossCleared: d.bossCleared === true,
     introSeen: d.introSeen === true,
+    seen: pick(d.seen, SEEN),
+    area: pick([d.area], AREAS)[0] ?? 'cellar',
     playerPos: pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? { x: pos.x as number, y: pos.y as number } : null,
     playMs: num(d.playMs),
     retries: num(d.retries),
   };
+  return d.area === undefined ? migrate(data) : data;
 }
 
 export class GameState {
@@ -71,15 +97,23 @@ export class GameState {
    */
   completeNpc(npc: NpcDef): CoreId[] {
     if (!this.isRepaired(npc.id)) this.data.repairedNpcs = [...this.data.repairedNpcs, npc.id];
-    const gained = [...npc.questions.map((q) => q.unlockAfter), npc.rewardCore].filter((c): c is CoreId => !!c);
-    return gained.filter((c) => this.unlockCore(c));
+    return coresFrom(npc).filter((c) => this.unlockCore(c));
   }
   setRepaired(id: NpcId, on: boolean): void {
     const rest = this.data.repairedNpcs.filter((n) => n !== id);
     this.data.repairedNpcs = on ? [...rest, id] : rest;
   }
   missingCores(npc: NpcDef): CoreId[] { return npc.requiredCores.filter((c) => !this.hasCore(c)); }
+  hasSeen(key: SeenKey): boolean { return this.data.seen.includes(key); }
+  /** はじめてなら記録して true */
+  see(key: SeenKey): boolean {
+    if (this.hasSeen(key)) return false;
+    this.data.seen = [...this.data.seen, key];
+    return true;
+  }
   get repairedCount(): number { return this.data.repairedNpcs.length; }
+  /** 0..1。街にいる機械のうち、直った割合 */
+  get townRestored(): number { return TOWN.npcs.filter((id) => this.isRepaired(id)).length / TOWN.npcs.length; }
   get bossReady(): boolean { return NPC_IDS.every((id) => this.isRepaired(id)); }
 
   private read(): SaveData | null {

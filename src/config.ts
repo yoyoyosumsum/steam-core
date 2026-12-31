@@ -28,8 +28,12 @@ export interface TownData {
     | { type: 'npcFailed'; npcId: import('./types').NpcId }
     | { type: 'npcQuit'; npcId: import('./types').NpcId }
     | { type: 'bossLeft' };
-  /** デバッグ: この相手の目の前に立たせる */
-  warpTo?: import('./types').NpcId | 'boss' | 'start';
+  /** 場所を移るとき: 行き先と、どの出入口から現れるか。lateral は通路の中心からのずれpx */
+  area?: import('./types').AreaId;
+  entry?: string;
+  lateral?: number;
+  /** デバッグ: この相手の目の前に立たせる。start=初期位置の小部屋 gate=街の門の前 */
+  warpTo?: import('./types').NpcId | 'boss' | 'start' | 'gate';
 }
 export interface PuzzleData {
   npcId: import('./types').NpcId;

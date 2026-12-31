@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { advanceUntil, expect, openWith, playStep, probe, test, waitProbe, type Seed } from './helpers';
 
-const ALL: Seed = { repairedNpcs: ['boiler', 'valve', 'spark', 'clock', 'furnace'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] };
+const ALL: Seed = { repairedNpcs: ['lantern', 'boiler', 'valve', 'spark', 'clock', 'furnace'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] };
 const BTN = { south: 0, east: 1, west: 2, north: 3, l1: 4, r1: 5, select: 8, up: 12, down: 13, left: 14, right: 15 };
 
 async function plug(page: Page, id: string): Promise<void> {

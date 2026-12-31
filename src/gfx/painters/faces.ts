@@ -73,6 +73,41 @@ function lamp(q: PixelCanvas, x: number, y: number, w: number, h: number, mood: 
   for (let i = 0; i < w; i++) { const d = Math.round(Math.abs(i - (w - 1) / 2) / m * (h - 3)); q.rect(x + i, y + d, 1, 3, c[1]).px(x + i, y + d + 2, c[0]); }
 }
 
+const COAT = ['#26223d', '#3a3560', '#564f88', '#8079b0'] as const;
+const lanternFace = portrait('#6a4636', true, (part, f, on) => {
+  const dy = on ? 0 : 4;
+  part((q) => { ball(q, 24, 54, 23, 14, COAT, 0.3); for (const x of [8, 38]) rivet(q, x, 45); });
+  part((q) => {
+    // 取っ手とかさ
+    q.ellipse(24, 4, 7, 5, PAL.brass1).ellipse(24, 4, 6, 4, PAL.brass3).ellipse(24, 4.4, 4.4, 3, on ? '#4c3328' : '#5a4a3a');
+    cylH(q, 17, 7, 14, 3, R.brass);
+    for (let j = 0; j < 5; j++) q.rect(14 - j, 10 + j, 20 + j * 2, 1, [PAL.brass3, PAL.brass2, PAL.brass2, PAL.brass1, PAL.brass0][j]);
+    // ガラスと、その中の火
+    ball(q, 24, 25, 16, 13, on ? ['#e98a45', '#f5ab58', '#ffc56e', PAL.hot4, '#fff3c4'] : ['#4a3a44', '#5c4850', '#6e5558', '#826560', '#957a6e'], 0.3);
+    q.rect(8, 15, 2, 20, PAL.brass2).rect(8, 15, 1, 20, PAL.brass3).rect(38, 15, 2, 20, PAL.brass0);
+    if (on) q.rect(13, 17, 2, 4, PAL.white).rect(15, 16, 2, 2, PAL.white);
+    // 目
+    if (f === 1) for (const x of [15, 29]) q.rect(x, 23, 4, 6, PAL.ink).rect(x, 23, 2, 2, PAL.white).px(x + 3, 28, '#7a4a2a');
+    else if (f === 2) for (const x of [14, 28]) for (const d of [0, 1]) q.line(x, 27 + d, x + 3, 24 + d, PAL.ink).line(x + 3, 24 + d, x + 6, 27 + d, PAL.ink);
+    else q.rect(14, 26, 6, 1, PAL.ink).rect(28, 26, 6, 1, PAL.ink).px(13, 25, PAL.ink).px(34, 25, PAL.ink);
+    if (on) q.dither(11, 29, 4, 3, PAL.hot3).dither(33, 29, 4, 3, PAL.hot2, 1);
+  }, { dy });
+  part((q) => {
+    // 綿の眉
+    const by = f === 2 ? 17 : f === 1 ? 18 : 21;
+    for (const s of [-1, 1]) { const x = 24 + s * 7.5; ball(q, x, by, 4.6, 2.4, R.cream, 0); q.rect(x + s * 4 - 1, by + 1, 2, 2, R.cream[2]); }
+  }, { dy });
+  part((q) => {
+    // もこもこのひげ
+    for (const [x, y, r] of [[13, 36, 5], [35, 36, 5], [18, 41, 6], [30, 41, 6], [24, 43, 6]] as const) ball(q, x, y, r, r * 0.9, R.cream, 0.2);
+    ball(q, 17, 34, 7, 3.4, R.cream, 0); ball(q, 31, 34, 7, 3.4, R.cream, 0);
+    if (f === 2) q.rect(19, 37, 10, 1, PAL.ink).rect(19, 38, 10, 3, '#7a2630').rect(20, 41, 8, 1, '#7a2630').rect(20, 38, 8, 1, PAL.white).rect(21, 40, 6, 1, '#d9655c');
+    else if (f === 1) q.rect(20, 38, 8, 1, '#7a2630').px(19, 37, '#7a2630').px(28, 37, '#7a2630');
+    else q.rect(22, 38, 4, 3, '#4a1c26');
+    ball(q, 24, 31, 3.6, 3.2, R.red, 0);
+  }, { dy });
+});
+
 const boilerFace = portrait('#7a5436', true, (part, f, on) => {
   const dy = on ? 0 : 3;
   part((q) => { ball(q, 24, 53, 23, 17, R.copper, 0.35); cylH(q, 2, 40, 44, 3, R.brass); for (let x = 6; x < 46; x += 8) rivet(q, x, 40); });
@@ -222,6 +257,6 @@ const giantFace = portrait('#4a2028', false, (part, f, _on, p) => {
 });
 
 export const facePainters: Record<string, Painter> = {
-  face_hero: heroFace, face_boiler: boilerFace, face_valve: valveFace, face_spark: sparkFace,
+  face_hero: heroFace, face_lantern: lanternFace, face_boiler: boilerFace, face_valve: valveFace, face_spark: sparkFace,
   face_clock: clockFace, face_furnace: furnaceFace, face_giant: giantFace,
 };

@@ -217,7 +217,7 @@ export function installDebugPanel(game: Phaser.Game): void {
   }
 
   const warpSection = (): Child[] => [
-    row(btn('タイトル', () => warp(SCENES.title)), btn('街の入口', () => town('start')), btn('オープニング', () => warp(SCENES.town, { intro: true } satisfies TownData)), btn('エンディング', () => warp(SCENES.ending))),
+    row(btn('タイトル', () => warp(SCENES.title)), btn('地下の小部屋', () => town('start')), btn('街の入口', () => town('gate')), btn('オープニング', () => warp(SCENES.town, { intro: true } satisfies TownData)), btn('エンディング', () => warp(SCENES.ending))),
     h('NPC（街で目の前へ ／ 問題へ直行）'),
     ...NPC_IDS.map((id) => el('div', { className: 'npc' },
       el('span', { textContent: NPCS[id].name }), btn('街', () => town(id)),
@@ -296,7 +296,7 @@ export function installDebugPanel(game: Phaser.Game): void {
     return [
       row('音量', vol, toggleBtn('消音 (M)', () => audio.muted, () => { audio.toggleMute(); })),
       h('BGM'), row(...(Object.keys(SONGS) as BgmKey[]).map((k) => btn(names[k], () => audio.playBgm(k))), btn('止める', () => audio.stopBgm())),
-      h('街BGMの楽器（直した数）'), row(...[0, 1, 2, 3, 4, 5].map((n) => btn(String(n), () => { audio.playBgm('town'); audio.setTownLayers(n); }))),
+      h('街BGMの楽器（直した数）'), row(...[0, 1, 2, 3, 4, 5, 6].map((n) => btn(String(n), () => { audio.playBgm('town'); audio.setTownLayers(n); }))),
       h('効果音'), row(...(Object.keys(SFX_LEVEL) as SfxKey[]).map((k) => btn(k, () => audio.sfx(k)))),
     ];
   };

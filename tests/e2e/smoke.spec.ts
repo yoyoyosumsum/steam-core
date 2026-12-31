@@ -1,9 +1,12 @@
 // 全シーンがエラーゼロで立ち上がること。エラー検出は helpers の noErrors が全テストで行う
 import { expect, openWith, probe, test, waitScene, type Seed } from './helpers';
 
-const ALL: Seed = { repairedNpcs: ['boiler', 'valve', 'spark', 'clock', 'furnace'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] };
+const ALL: Seed = { repairedNpcs: ['lantern', 'boiler', 'valve', 'spark', 'clock', 'furnace'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] };
 const SCREENS: [string, string, Seed?][] = [
   ['タイトル', ''],
+  ['地下の小部屋（最初）', '?scene=Town&warpTo=start', {}],
+  ['L字の通路', '?scene=Town&warpTo=lantern', {}],
+  ['縦の通路', '?scene=Town', { area: 'shaft', playerPos: { x: 320, y: 300 } }],
   ['街（最初）', '?scene=Town', {}],
   ['街（全員修理後）', '?scene=Town&warpTo=boss', ALL],
   ['通常戦', '?scene=Puzzle&npcId=furnace&question=2', ALL],

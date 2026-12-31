@@ -17,7 +17,7 @@ const LINES = [
   'だれも 倒さなかった。\nただ ひとつずつ 直しただけだ。',
   '工具ベルトの重さが\nすこしだけ 誇らしい。',
 ];
-const CAST: [NpcId, number][] = [['boiler', 56], ['valve', 134], ['clock', 212], ['spark', 428], ['furnace', 516]];
+const CAST: [NpcId, number][] = [['boiler', 56], ['valve', 134], ['clock', 212], ['spark', 428], ['furnace', 508], ['lantern', 588]];
 const LINE_MS = 4200;
 
 export class EndingScene extends Phaser.Scene {

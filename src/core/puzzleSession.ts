@@ -2,6 +2,7 @@
 import type { Board, CoreId, NpcDef, QuestionDef } from '../types';
 import { isExactMatch, parseRows } from './board';
 import { PieceFaller, type FallTiming } from './faller';
+import { canFinish } from './solver';
 
 export type PuzzleStatus = 'playing' | 'questionCleared' | 'cleared' | 'failed';
 
@@ -23,6 +24,9 @@ export class PuzzleSession {
   get total(): number { return this.npc.questions.length; }
   /** やり直し回数はNPC1体（全問通し）で共有 */
   get retriesLeft(): number { return Math.max(0, this.npc.maxRetries - this.retriesUsed); }
+
+  /** 置き間違えて、もうお題の形にならない。教えてくれる相手のときだけ使う（ふつうは指摘しない） */
+  get stuck(): boolean { return this.status === 'playing' && !canFinish(this.faller.board, this.target, this.question.deck); }
 
   /** ツモが固定されるたびに呼ぶ */
   checkClear(): boolean {

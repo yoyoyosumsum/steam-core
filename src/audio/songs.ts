@@ -65,7 +65,7 @@ const town: SongDef = {
   parts: [
     // 0: 誰も直っていない街。ところどころ歯の欠けたオルゴール
     {
-      name: '欠けたオルゴール', inst: 'musicbox', vol: 0.45, echo: 0.5, shift: 12, layers: [0, 0],
+      name: '欠けたオルゴール', inst: 'musicbox', vol: 0.45, echo: 0.5, shift: 12, layers: [0, 1],
       notes: [
         'G4:4 C5:4 D5:4 E5:4', REST, '-:8 E5:4 C5:4', 'A4:8 -:8', 'G4:4 C5:4 -:8', 'A5:8 -:4 E5:4', REST, 'D5:8 -:8',
         'E5:4 A5:4 -:8', 'B5:12 -:4', REST, 'G5:8 -:4 E5:4', REST, 'E5:8 C5:8', 'A5:8 Ab5:8', REST,
@@ -73,26 +73,28 @@ const town: SongDef = {
         REST, 'D5:8 B4:8', REST, 'G4:8 -:8', 'A4:4 C5:4 E5:8', REST, REST, 'D5:4 -:12',
       ],
     },
-    { name: '遠い風', inst: 'pad', vol: 0.1, echo: 0.3, base: 'E3', layers: [0, 5], pattern: ['x:16'] },
-    { name: 'もれる蒸気', inst: 'drums', vol: 0.36, pan: -0.4, echo: 0.4, layers: [0, 1], drum: ['................', '........p.......', '................', '................'] },
-    // 1: 低音とオルゴールの完全な旋律
+    { name: '遠い風', inst: 'pad', vol: 0.1, echo: 0.3, base: 'E3', layers: [0, 6], pattern: ['x:16'] },
+    { name: 'もれる蒸気', inst: 'drums', vol: 0.36, pan: -0.4, echo: 0.4, layers: [0, 2], drum: ['................', '........p.......', '................', '................'] },
+    // 1: 地下の灯りが戻って、ランプがぽつぽつまたたく
+    { name: 'ランプのまたたき', inst: 'pluck', vol: 0.3, pan: 0.25, echo: 0.55, base: 'C4', layers: [1, 6], pattern: ['1:4 -:4 3:4 -:4', '-:4 2:4 -:8', '1:4 -:4 4:4 -:4', '-:4 3:4 -:4 2:4'] },
+    // 2: 低音とオルゴールの完全な旋律
     {
-      name: 'オルゴール', inst: 'musicbox', vol: 0.42, echo: 0.35, shift: 12, layers: [1, 5],
+      name: 'オルゴール', inst: 'musicbox', vol: 0.42, echo: 0.35, shift: 12, layers: [2, 6],
       notes: [...T.A.mel, ...T.B.mel, ...T.A2.mel, ...T.I.mel],
     },
-    { name: 'チューバ', inst: 'tuba', vol: 0.23, base: 'E2', layers: [1, 5], pattern: ['r:4 -:4 f:4 -:4', 'r:4 -:4 f:4 r:4'] },
-    // 2: 蒸気オルガンの裏打ち
-    { name: '蒸気オルガン', inst: 'organ', vol: 0.27, pan: -0.25, echo: 0.15, base: 'G3', layers: [2, 5], pattern: ['-:4 x:3 -:1 -:4 x:3 -:1', '-:4 x:3 -:1 -:4 x:2 x:2'] },
-    // 3: 電気が戻って、細かい動きと歯車の刻み
-    { name: '配電盤アルペジオ', inst: 'pluck', vol: 0.5, pan: 0.35, echo: 0.3, base: 'C4', layers: [3, 5], pattern: ['1:2 2:2 3:2 4:2 5:2 4:2 3:2 2:2', '1:2 3:2 2:2 4:2 3:2 5:2 4:2 3:2'] },
-    { name: '歯車の刻み', inst: 'drums', vol: 0.6, pan: 0.2, layers: [3, 5], drum: ['..h...h...h...h.', '..h...h...h.h.h.'] },
-    // 4: 時計塔。汽笛の対旋律とチクタク
-    { name: '汽笛の対旋律', inst: 'whistle', vol: 0.16, pan: -0.3, echo: 0.35, layers: [4, 5], notes: [...T.A.counter, ...T.B.counter, ...T.A2.counter, ...T.I.counter] },
-    { name: 'チクタク', inst: 'drums', vol: 0.34, pan: -0.15, layers: [4, 5], drum: ['i...o...i...o...'] },
-    // 5: 炉に火が入って全員そろう
-    { name: '真鍮の旋律', inst: 'brass', vol: 0.35, pan: 0.1, echo: 0.2, layers: [5, 5], notes: [...T.A.mel, ...T.B.mel, ...T.A2.mel, ...rep(REST, 8)] },
-    { name: '太鼓', inst: 'drums', vol: 0.5, layers: [5, 5], drum: ['k.......s.......', 'k.....k.s.......', 'k.......s.......', 'k.....k.s...s.s.'] },
-    { name: 'ガラスの飾り', inst: 'bell', vol: 0.15, pan: 0.45, echo: 0.5, base: 'C5', layers: [5, 5], pattern: ['-:8 3:4 4:4', '-:16', '-:8 4:4 2:4', '-:12 1:2 2:2'] },
+    { name: 'チューバ', inst: 'tuba', vol: 0.23, base: 'E2', layers: [2, 6], pattern: ['r:4 -:4 f:4 -:4', 'r:4 -:4 f:4 r:4'] },
+    // 3: 蒸気オルガンの裏打ち
+    { name: '蒸気オルガン', inst: 'organ', vol: 0.27, pan: -0.25, echo: 0.15, base: 'G3', layers: [3, 6], pattern: ['-:4 x:3 -:1 -:4 x:3 -:1', '-:4 x:3 -:1 -:4 x:2 x:2'] },
+    // 4: 電気が戻って、細かい動きと歯車の刻み
+    { name: '配電盤アルペジオ', inst: 'pluck', vol: 0.5, pan: 0.35, echo: 0.3, base: 'C4', layers: [4, 6], pattern: ['1:2 2:2 3:2 4:2 5:2 4:2 3:2 2:2', '1:2 3:2 2:2 4:2 3:2 5:2 4:2 3:2'] },
+    { name: '歯車の刻み', inst: 'drums', vol: 0.6, pan: 0.2, layers: [4, 6], drum: ['..h...h...h...h.', '..h...h...h.h.h.'] },
+    // 5: 時計塔。汽笛の対旋律とチクタク
+    { name: '汽笛の対旋律', inst: 'whistle', vol: 0.16, pan: -0.3, echo: 0.35, layers: [5, 6], notes: [...T.A.counter, ...T.B.counter, ...T.A2.counter, ...T.I.counter] },
+    { name: 'チクタク', inst: 'drums', vol: 0.34, pan: -0.15, layers: [5, 6], drum: ['i...o...i...o...'] },
+    // 6: 炉に火が入って全員そろう
+    { name: '真鍮の旋律', inst: 'brass', vol: 0.35, pan: 0.1, echo: 0.2, layers: [6, 6], notes: [...T.A.mel, ...T.B.mel, ...T.A2.mel, ...rep(REST, 8)] },
+    { name: '太鼓', inst: 'drums', vol: 0.5, layers: [6, 6], drum: ['k.......s.......', 'k.....k.s.......', 'k.......s.......', 'k.....k.s...s.s.'] },
+    { name: 'ガラスの飾り', inst: 'bell', vol: 0.15, pan: 0.45, echo: 0.5, base: 'C5', layers: [6, 6], pattern: ['-:8 3:4 4:4', '-:16', '-:8 4:4 2:4', '-:12 1:2 2:2'] },
   ],
 };
 

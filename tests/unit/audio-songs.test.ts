@@ -64,7 +64,7 @@ describe('作品としてのつながり', () => {
     const count = (n: number) => parts
       .filter(({ def: { layers } }) => !layers || (n >= layers[0] && n <= layers[1]))
       .reduce((s, p) => s + [...p.bars, ...p.drums].flat().length, 0);
-    const c = [0, 1, 2, 3, 4, 5].map(count);
-    for (let i = 1; i < 6; i++) expect(c[i]).toBeGreaterThan(c[i - 1]);
+    const c = [0, 1, 2, 3, 4, 5, 6].map(count);
+    for (let i = 1; i < c.length; i++) expect(c[i]).toBeGreaterThan(c[i - 1]);
   });
 });

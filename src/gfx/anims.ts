@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { NPC_IDS } from '../data/npcs';
 
-/** 共通アニメ。キー: hero-walk-down/left/right/up, npc-<id>-idle, fx-steam/fx-spark(1回再生), fx-gear, title-gear */
+/** 共通アニメ。キー: hero-walk-down/left/right/up, npc-<id>-idle, npc-lantern-doze/awake, fx-steam/fx-spark(1回再生), fx-gear, title-gear */
 export function createAnims(scene: Phaser.Scene): void {
   (['down', 'left', 'right', 'up'] as const).forEach((dir, i) => {
     if (scene.anims.exists(`hero-walk-${dir}`)) return;
@@ -17,6 +17,9 @@ export function createAnims(scene: Phaser.Scene): void {
       frames: [1, 2, 3, 4].map((f) => ({ key: `npc_${id}`, frame: f })),
     });
   });
+  for (const [key, frames, frameRate] of [['npc-lantern-doze', [0, 0, 1, 1, 1], 1.6], ['npc-lantern-awake', [2, 3], 2.5]] as const) {
+    if (!scene.anims.exists(key)) scene.anims.create({ key, frameRate, repeat: -1, frames: frames.map((frame) => ({ key: 'npc_lantern_doze', frame })) });
+  }
   const once = (key: string, tex: string, frames: number, frameRate: number, repeat: number) => {
     if (!scene.anims.exists(key)) scene.anims.create({ key, frameRate, repeat, frames: Array.from({ length: frames }, (_, frame) => ({ key: tex, frame })) });
   };

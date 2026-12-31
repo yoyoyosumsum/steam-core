@@ -1,4 +1,4 @@
-// 通常戦の画面だけを直接起動し、全15問が本当にキー操作で解けることと、画面固有の操作を確かめる
+// 通常戦の画面だけを直接起動し、全18問が本当にキー操作で解けることと、画面固有の操作を確かめる
 import { NPCS, NPC_IDS } from '../../src/data/npcs';
 import { advanceUntil, expect, openWith, playSolution, playStep, probe, setDebug, tap, test, waitProbe, waitScene } from './helpers';
 

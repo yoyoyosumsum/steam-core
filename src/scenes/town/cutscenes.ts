@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { GAME_H, GAME_W, TILE } from '../../config';
 import { CORES } from '../../data/cores';
-import { BOSS_GATE, BOSS_WAKE_LINES, GATE, INTRO_CARDS, INTRO_LINES, NPC_POS } from '../../data/townMap';
+import { NPC_POS } from '../../data/areas';
+import { BOSS_GATE, BOSS_WAKE_LINES, GATE } from '../../data/townMap';
+import { INTRO_CARDS, INTRO_LINES } from '../../data/tunnelMap';
 import { audio } from '../../audio/index';
 import { debug } from '../../systems/debug';
 import { input } from '../../systems/input';
@@ -76,7 +78,24 @@ export async function intro(s: Stage): Promise<void> {
   s.dialog.setBoxY(26);
   await s.dialog.say(INTRO_LINES);
   s.dialog.setBoxY(234);
-  hero.stop('up');
+  hero.stop('right');
+}
+
+/** 居眠りしている相手が、とび起きてこちらに気づく */
+export async function rouse(s: Stage, id: NpcId): Promise<void> {
+  const { scene, world } = s;
+  const npc = world.npcs[id]!;
+  const { y } = npc;
+  world.doze(id, false);
+  audio.sfx('steam', { volume: 0.6, pitch: 1.2 });
+  world.puff(npc.x - 14, y - 70, { rise: 26, ms: 600, dx: -14 });
+  world.puff(npc.x + 14, y - 70, { rise: 26, ms: 600, dx: 14 });
+  const mark = text(scene, npc.x, y - 88, '！', { origin: [0.5, 0.5], color: '#ff4b3a', size: 32, outline: '#17131a' }).setDepth(DEPTH.over);
+  npc.setScale(0.9, 1.14);
+  await tween(scene, { targets: npc, y: y - 14, scaleX: 1, scaleY: 1, duration: 130, yoyo: true, ease: 'Quad.easeOut' });
+  npc.setPosition(npc.x, y).setScale(1);
+  await wait(scene, 420);
+  mark.destroy();
 }
 
 /** 戦闘突入。画面が暗くなり、技師の胸の熱源セルだけが光って飛ぶ */
@@ -110,7 +129,7 @@ export async function encounter(s: Stage): Promise<void> {
 /** 修理完了。蒸気を噴き、目が灯り、動き出す */
 export async function repairScene(s: Stage, id: NpcId): Promise<void> {
   const { scene, world } = s;
-  const npc = world.npcs[id];
+  const npc = world.npcs[id]!;
   const { x, y } = npc;
   await wait(scene, 250);
   // 少年が一歩さがって、直した相手がよく見えるようにする
@@ -124,6 +143,8 @@ export async function repairScene(s: Stage, id: NpcId): Promise<void> {
     await wait(scene, 48);
   }
   npc.setX(x);
+  npc.stop();
+  npc.setTexture(`npc_${id}`, 0);
   // 目が、ちか、ちか、ぱっ
   for (const [f, ms] of [[1, 70], [0, 160], [1, 60], [0, 240]] as const) { npc.setFrame(f); if (f) audio.sfx('tick', { pitch: 1.4 }); await wait(scene, ms); }
   audio.sfx('steam');
@@ -192,9 +213,10 @@ export async function openGate(s: Stage): Promise<void> {
   await wait(scene, 450);
 }
 
-/** 5体そろった。地鳴り、停電、北のシャッターが開き、大ボイラーが目を開ける */
+/** 全員そろった。地鳴り、停電、北のシャッターが開き、大ボイラーが目を開ける */
 export async function wakeBoss(s: Stage): Promise<void> {
   const { scene, world, hero } = s;
+  const boss = world.boss!;
   const cam = scene.cameras.main;
   await wait(scene, 500);
   audio.stopBgm(500);
@@ -212,12 +234,12 @@ export async function wakeBoss(s: Stage): Promise<void> {
   for (let f = 1; f <= 3; f++) { await wait(scene, 320); world.setBossGate(f); world.burst((BOSS_GATE.x + 2) * TILE, (BOSS_GATE.y + 3) * TILE, 6, 70); }
   await pan(scene, NPC_POS.boss.x * TILE, (NPC_POS.boss.y - 1.4) * TILE, 900);
   await wait(scene, 350);
-  for (const [f, ms] of [[1, 80], [0, 220], [1, 80], [0, 320]] as const) { world.boss.setFrame(f); if (f) audio.sfx('warn', { volume: 0.5 }); await wait(scene, ms); }
-  world.boss.setFrame(1);
+  for (const [f, ms] of [[1, 80], [0, 220], [1, 80], [0, 320]] as const) { boss.setFrame(f); if (f) audio.sfx('warn', { volume: 0.5 }); await wait(scene, ms); }
+  boss.setFrame(1);
   audio.sfx('rumble');
   cam.shake(900, 0.014);
   cam.flash(200, 255, 80, 40);
-  world.burst(world.boss.x, world.boss.y - 30, 20, 110);
+  world.burst(boss.x, boss.y - 30, 20, 110);
   await tween(scene, { targets: world.mood, alarm: 1, duration: 900 });
   await wait(scene, 500);
   await pan(scene, hero.sprite.x, hero.sprite.y - 40, 1000);

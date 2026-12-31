@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import { TILE } from '../../config';
-import { NPC_IDS } from '../../data/npcs';
-import { BOSS_GATE, GATE, LIGHTS, NPC_POS, PROPS, SOLID_TILES, TOWN_H, TOWN_ROWS, TOWN_W, VENTS, type PropDef } from '../../data/townMap';
+import { NPC_IDS, NPCS } from '../../data/npcs';
+import { NPC_POS } from '../../data/areas';
+import { SOLID_TILES, type AreaDef, type PropDef } from '../../data/areaTypes';
+import { BOSS_GATE, GATE } from '../../data/townMap';
 import { ALL_TEX } from '../../gfx/registry';
 import { state } from '../../core/gameState';
 import { audio } from '../../audio/index';
+import { text } from '../../ui/text';
 import type { NpcId } from '../../types';
 
-export const WORLD_W = TOWN_W * TILE;
-export const WORLD_H = TOWN_H * TILE;
 export const DEPTH = { water: 1, shadow: 2, actor: 100, light: 5000, over: 5200, hud: 8000, black: 8500 } as const;
 
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -17,22 +18,28 @@ const LM = 24;
 /** 明暗の層の粗さ。1/2解像度で描いて負荷を下げ、ドット絵の粒にも合わせる */
 const LS = 2;
 interface LiveProp { def: PropDef; img: Phaser.GameObjects.Image; frames: number; t: number; f: number }
-interface LiveLight { x: number; y: number; img: Phaser.GameObjects.Image; zone: NpcId; r: number; seed: number }
+interface LiveLight { x: number; y: number; img: Phaser.GameObjects.Image; zone?: NpcId; r: number; seed: number }
 
 const lerpColor = (a: number, b: number, t: number): number => {
   const c = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * t);
   return (c(16) << 16) | (c(8) << 8) | c(0);
 };
 
-/** 街の見た目と当たり判定。直したNPCの数に応じて灯り・歯車・蒸気・水路が動き出す */
+type Gate = { door: Phaser.GameObjects.Image; arch: Phaser.GameObjects.Image };
+
+/** 1つの場所（街・地下の通路）の見た目と当たり判定。直したNPCの数に応じて灯り・歯車・蒸気・水路が動き出す */
 export class TownWorld {
-  readonly npcs = {} as Record<NpcId, Phaser.GameObjects.Sprite>;
-  readonly boss: Phaser.GameObjects.Image;
+  readonly w: number;
+  readonly h: number;
+  /** この場所にいる機械だけが入る */
+  readonly npcs: Partial<Record<NpcId, Phaser.GameObjects.Sprite>> = {};
+  /** 大ボイラーと門は街にしかない */
+  readonly boss: Phaser.GameObjects.Image | null = null;
   readonly solids: Rect[] = [];
   gateOpen = false;
   bossGateOpen = false;
-  private gate: { door: Phaser.GameObjects.Image; arch: Phaser.GameObjects.Image };
-  private bossGate: { door: Phaser.GameObjects.Image; arch: Phaser.GameObjects.Image };
+  private gate: Gate | null = null;
+  private bossGate: Gate | null = null;
   private props: LiveProp[] = [];
   private lights: LiveLight[] = [];
   private waters: Phaser.GameObjects.TileSprite[] = [];
@@ -46,28 +53,36 @@ export class TownWorld {
   /** 主人公のまわりの、ほのかな灯り */
   heroLight: Phaser.GameObjects.Image;
   private bossLight: Phaser.GameObjects.Image;
-  private ventAcc = VENTS.map((_, i) => i * 317);
+  private ventAcc: number[];
+  /** 居眠り中の相手。頭の上に寝息が出る */
+  private dozing: NpcId | null = null;
+  private snoreAcc = 0;
   private flow = 0;
 
-  constructor(readonly scene: Phaser.Scene) {
-    scene.add.image(0, 0, 'town_ground').setOrigin(0, 0).setDepth(0);
+  constructor(readonly scene: Phaser.Scene, readonly area: AreaDef) {
+    this.w = area.rows[0].length * TILE;
+    this.h = area.rows.length * TILE;
+    this.ventAcc = area.vents.map((_, i) => i * 317);
+    scene.add.image(0, 0, area.ground).setOrigin(0, 0).setDepth(0);
     this.zoneOn = Object.fromEntries(NPC_IDS.map((id) => [id, 0])) as Record<NpcId, number>;
     this.buildWater();
     this.buildProps();
-    this.gate = this.buildGate('town_gate', GATE);
-    this.bossGate = this.buildGate('town_bossgate', BOSS_GATE);
 
-    for (const id of NPC_IDS) {
+    for (const id of area.npcs) {
       const { x, y } = NPC_POS[id];
       this.npcs[id] = scene.add.sprite(x * TILE, y * TILE, `npc_${id}`, 0).setOrigin(0.5, 1).setDepth(DEPTH.actor + y * TILE);
       this.solids.push({ x: x * TILE - 22, y: y * TILE - 15, w: 44, h: 16 });
     }
-    const b = NPC_POS.boss;
-    this.boss = scene.add.image(b.x * TILE, b.y * TILE, 'boss_town', 0).setOrigin(0.5, 1).setDepth(DEPTH.actor + b.y * TILE);
-    this.solids.push({ x: b.x * TILE - 60, y: b.y * TILE - 50, w: 120, h: 50 });
+    if (area.isTown) {
+      this.gate = this.buildGate('town_gate', GATE);
+      this.bossGate = this.buildGate('town_bossgate', BOSS_GATE);
+      const b = NPC_POS.boss;
+      this.boss = scene.add.image(b.x * TILE, b.y * TILE, 'boss_town', 0).setOrigin(0.5, 1).setDepth(DEPTH.actor + b.y * TILE);
+      this.solids.push({ x: b.x * TILE - 60, y: b.y * TILE - 50, w: 120, h: 50 });
+    }
 
     const mk = (color: number) => scene.make.image({ key: 'town_light', add: false }, false).setBlendMode(Phaser.BlendModes.ADD).setTint(color);
-    this.lights = LIGHTS.map((l, i) => ({ x: l.x * TILE, y: l.y * TILE, img: mk(l.color), zone: l.zone, r: l.r, seed: i * 1.7 }));
+    this.lights = area.lights.map((l, i) => ({ x: l.x * TILE, y: l.y * TILE, img: mk(l.color), zone: l.zone, r: l.r, seed: i * 1.7 }));
     this.heroLight = mk(0xffd9a0);
     this.bossLight = mk(0xff4020);
     this.lightMap = scene.add.renderTexture(-LM, -LM, (scene.scale.width + LM * 2) / LS, (scene.scale.height + LM * 2) / LS).setScale(LS).setOrigin(0, 0).setScrollFactor(0)
@@ -81,29 +96,44 @@ export class TownWorld {
 
   /** state の内容どおりの見た目に、一瞬で合わせる */
   refresh(): void {
-    for (const id of NPC_IDS) this.setNpc(id, state.isRepaired(id));
+    for (const id of this.area.npcs) this.setNpc(id, state.isRepaired(id));
     for (const id of NPC_IDS) this.zoneOn[id] = state.isRepaired(id) ? 1 : 0;
-    this.mood.v = state.repairedCount / NPC_IDS.length;
-    const awake = state.bossReady && !state.data.bossCleared;
+    this.mood.v = this.brightness();
+    const awake = !!this.area.isTown && state.bossReady && !state.data.bossCleared;
     this.mood.alarm = awake ? 1 : 0;
-    this.mood.peace = state.data.bossCleared ? 1 : 0;
+    this.mood.peace = this.area.isTown && state.data.bossCleared ? 1 : 0;
     this.setGate(state.isRepaired('boiler') ? 3 : 0);
     this.setBossGate(state.bossReady || state.data.bossCleared ? 3 : 0);
-    this.boss.setFrame(awake ? 1 : 0);
+    this.boss?.setFrame(awake ? 1 : 0);
     this.applyZones();
     audio.setTownLayers(state.repairedCount);
   }
 
+  /** 灯りの土台の明るさ 0..1。地下は灯り番しだい、街は直した数しだい */
+  private brightness(): number {
+    const { by } = this.area.ambient;
+    return by ? (state.isRepaired(by) ? 1 : 0) : state.townRestored;
+  }
+
   setNpc(id: NpcId, alive: boolean): void {
     const s = this.npcs[id];
-    if (alive) s.play(`npc-${id}-idle`, true); else { s.stop(); s.setTexture(`npc_${id}`, 0); }
+    if (!s) return;
+    if (alive) { this.dozing = null; s.play(`npc-${id}-idle`, true); }
+    else if (NPCS[id].dialogue.wake) this.doze(id, true);
+    else { s.stop(); s.setTexture(`npc_${id}`, 0); }
+  }
+  /** 居眠りする相手を、眠らせる・起こす。起きても、直るまで灯りは弱い */
+  doze(id: NpcId, asleep: boolean): void {
+    this.dozing = asleep ? id : null;
+    this.snoreAcc = 0;
+    this.npcs[id]?.play(`npc-${id}-${asleep ? 'doze' : 'awake'}`, true);
   }
 
   /** 1体直ったときに、その区画の灯りを順番につけていく */
   async wakeZone(id: NpcId): Promise<void> {
     const { scene } = this;
-    scene.tweens.add({ targets: this.mood, v: state.repairedCount / NPC_IDS.length, duration: 1600 });
-    const lamps = this.props.filter((p) => p.def.zone === id && p.def.tex === 'town_lamp');
+    scene.tweens.add({ targets: this.mood, v: this.brightness(), duration: 1600 });
+    const lamps = this.props.filter((p) => p.def.zone === id && p.def.tex.endsWith('_lamp'));
     for (const p of lamps) {
       p.img.setFrame(1);
       audio.sfx('lamp', { pitch: 0.95 + Math.random() * 0.15 });
@@ -116,25 +146,26 @@ export class TownWorld {
   }
 
   setGate(frame: number): void {
-    this.gate.door.setFrame(frame);
-    this.gate.arch.setFrame(frame > 0 ? 1 : 0);
+    this.gate?.door.setFrame(frame);
+    this.gate?.arch.setFrame(frame > 0 ? 1 : 0);
     this.gateOpen = frame >= 3;
   }
   setBossGate(frame: number): void {
-    this.bossGate.door.setFrame(frame);
-    this.bossGate.arch.setFrame(frame > 0 && !state.data.bossCleared ? 1 : 0);
+    this.bossGate?.door.setFrame(frame);
+    this.bossGate?.arch.setFrame(frame > 0 && !state.data.bossCleared ? 1 : 0);
     this.bossGateOpen = frame >= 3;
   }
 
   /** 足元の矩形が何かにぶつかるか */
   blocked(r: Rect): boolean {
-    if (r.x < 4 || r.y < 0 || r.x + r.w > WORLD_W - 4 || r.y + r.h > WORLD_H) return true;
+    if (r.x < 4 || r.y < 0 || r.x + r.w > this.w - 4 || r.y + r.h > this.h) return true;
     for (const px of [r.x, r.x + r.w / 2, r.x + r.w]) for (const py of [r.y, r.y + r.h]) {
-      const ch = TOWN_ROWS[Math.floor(py / TILE)]?.[Math.floor(px / TILE)] ?? '#';
+      const ch = this.area.rows[Math.floor(py / TILE)]?.[Math.floor(px / TILE)] ?? '#';
       if (SOLID_TILES.includes(ch)) return true;
     }
     const hit = (o: Rect) => r.x < o.x + o.w && r.x + r.w > o.x && r.y < o.y + o.h && r.y + r.h > o.y;
     if (this.solids.some(hit)) return true;
+    if (!this.area.isTown) return false;
     const g = (d: typeof GATE) => ({ x: d.x * TILE, y: d.y * TILE, w: d.w * TILE, h: d.h * TILE });
     return (!this.gateOpen && hit(g(GATE))) || (!this.bossGateOpen && hit(g(BOSS_GATE)));
   }
@@ -161,7 +192,7 @@ export class TownWorld {
     const cam = this.scene.cameras.main;
     const now = this.scene.time.now;
     for (const p of this.props) {
-      if (!p.def.spin || !p.def.zone || this.zoneOn[p.def.zone] < 1 || p.frames < 2) continue;
+      if (!p.def.spin || !this.lit(p.def.zone) || p.frames < 2) continue;
       p.t += dt * Math.abs(p.def.spin);
       if (p.t < 1000) continue;
       p.t -= 1000;
@@ -175,23 +206,42 @@ export class TownWorld {
       this.waters.forEach((w) => { w.tilePositionX = -Math.floor(this.flow) * 2; });
     }
     const v = cam.worldView;
-    VENTS.forEach((d, i) => {
-      if (this.zoneOn[d.zone] < 1) return;
+    this.area.vents.forEach((d, i) => {
+      if (!this.lit(d.zone)) return;
       this.ventAcc[i] += dt;
       if (this.ventAcc[i] < d.every) return;
       this.ventAcc[i] = Math.random() * 300;
       const x = d.x * TILE; const y = d.y * TILE;
       if (!Phaser.Geom.Rectangle.Contains(v, x, y) && !Phaser.Geom.Rectangle.Contains(v, x, y - 40)) return;
-      if (d.big) this.puff(x, y, { scale: 2, rise: 70, ms: 1900, dx: 26, depth: DEPTH.actor + WORLD_H, alpha: 0.7 });
+      if (d.big) this.puff(x, y, { scale: 2, rise: 70, ms: 1900, dx: 26, depth: DEPTH.actor + this.h, alpha: 0.7 });
       else for (let k = 0; k < 3; k++) this.scene.time.delayedCall(k * 130, () => this.puff(x + Phaser.Math.Between(-5, 5), y, { rise: 40, ms: 900 }));
     });
+    this.snore(dt);
     this.drawLights(now, cam, heroX, heroY);
   }
 
+  private lit(zone?: NpcId): boolean { return !zone || this.zoneOn[zone] >= 1; }
+
+  /** 頭の上へ、大きくなりながら昇る寝息 */
+  private snore(dt: number): void {
+    const s = this.dozing && this.npcs[this.dozing];
+    if (!s) return;
+    this.snoreAcc += dt;
+    if (this.snoreAcc < 1300) return;
+    this.snoreAcc = 0;
+    ['z', 'z', 'Z'].forEach((ch, i) => this.scene.time.delayedCall(i * 240, () => {
+      if (!this.dozing) return;
+      const t = text(this.scene, s.x + 16 + i * 8, s.y - 66 - i * 12, ch, { color: '#b9f0f5', outline: '#17131a' }).setDepth(DEPTH.over);
+      this.scene.tweens.add({ targets: t, y: t.y - 18, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+    }));
+  }
+
   private drawLights(now: number, cam: Phaser.Cameras.Scene2D.Camera, hx: number, hy: number): void {
-    const { v, alarm, peace } = this.mood;
+    const { alarm, peace } = this.mood;
+    const { off, on, by } = this.area.ambient;
+    const v = by ? this.zoneOn[by] : this.mood.v;
     if (this.flatShade) { this.flatShade.setAlpha(peace ? 0 : 0.52 - 0.42 * v); return; }
-    let amb = lerpColor(0x686c98, 0xf4e6d4, v);
+    let amb = lerpColor(off, on, v);
     if (alarm) amb = lerpColor(amb, 0xc98a86, alarm * (0.62 + 0.16 * Math.sin(now / 420)));
     if (peace) amb = lerpColor(amb, 0xfff6e8, peace);
     const rt = this.lightMap;
@@ -204,11 +254,11 @@ export class TownWorld {
       img.setScale((r * 2) / 256 / LS).setAlpha(a);
       rt.batchDraw(img, Math.round((x - sx + LM) / LS), Math.round((y - sy + LM) / LS));
     };
-    // 昼に近づくほど灯りは控えめに
-    const k = 0.78 - 0.38 * v;
-    for (const l of this.lights) put(l.img, l.x, l.y, l.r, this.zoneOn[l.zone] * k * (0.94 + 0.06 * Math.sin(now / 170 + l.seed * 5)));
+    // 街では、昼に近づくほど灯りは控えめに
+    const k = by ? 0.72 : 0.78 - 0.38 * v;
+    for (const l of this.lights) put(l.img, l.x, l.y, l.r, (l.zone ? this.zoneOn[l.zone] : 1) * k * (0.94 + 0.06 * Math.sin(now / 170 + l.seed * 5)));
     put(this.heroLight, hx, hy - 20, 74, 0.34 * (1 - v));
-    if (alarm) put(this.bossLight, this.boss.x, this.boss.y - 60, 190, 0.6 + 0.25 * Math.sin(now / 260));
+    if (alarm && this.boss) put(this.bossLight, this.boss.x, this.boss.y - 60, 190, 0.6 + 0.25 * Math.sin(now / 260));
     rt.endDraw();
   }
 
@@ -222,7 +272,7 @@ export class TownWorld {
   }
 
   private buildWater(): void {
-    const row = TOWN_ROWS[18];
+    const row = this.area.isTown ? this.area.rows[18] : '';
     let x = 0;
     while (x < row.length) {
       if (row[x] !== '~') { x++; continue; }
@@ -235,7 +285,7 @@ export class TownWorld {
 
   private buildProps(): void {
     const g = this.scene.add.graphics().setDepth(DEPTH.shadow);
-    for (const def of PROPS) {
+    for (const def of this.area.props) {
       const x = Math.round(def.x * TILE); const y = Math.round(def.y * TILE);
       const img = this.scene.add.image(x, y, def.tex, 0).setOrigin(0.5, 1).setFlipX(!!def.flip).setDepth(def.flat ? DEPTH.shadow : DEPTH.actor + y + (def.depth ?? 0));
       this.props.push({ def, img, frames: ALL_TEX[def.tex]?.frames ?? 1, t: 0, f: 0 });
@@ -247,8 +297,8 @@ export class TownWorld {
         else g.fillEllipse(x + 4, y - 2, w + 12, Math.max(10, h * 0.7));
       } else if (def.tex.startsWith('town_gear')) g.fillStyle(0x17131a, 0.3).fillCircle(x + 5, y - img.height / 2 + 6, img.width / 2 - 4);
     }
-    for (const id of NPC_IDS) g.fillStyle(0x17131a, 0.36).fillEllipse(NPC_POS[id].x * TILE + 3, NPC_POS[id].y * TILE - 3, 56, 16);
-    g.fillStyle(0x17131a, 0.45).fillEllipse(NPC_POS.boss.x * TILE, NPC_POS.boss.y * TILE - 4, 150, 30);
+    for (const id of this.area.npcs) g.fillStyle(0x17131a, 0.36).fillEllipse(NPC_POS[id].x * TILE + 3, NPC_POS[id].y * TILE - 3, 56, 16);
+    if (this.area.isTown) g.fillStyle(0x17131a, 0.45).fillEllipse(NPC_POS.boss.x * TILE, NPC_POS.boss.y * TILE - 4, 150, 30);
   }
 
   private buildGate(tex: string, d: typeof GATE) {

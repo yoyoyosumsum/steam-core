@@ -3,9 +3,9 @@ import { BALANCE } from '../../data/balance';
 import { audio } from '../../audio/index';
 import { debug } from '../../systems/debug';
 import { input } from '../../systems/input';
+import type { Dir } from '../../types';
 import { DEPTH, type TownWorld } from './world';
 
-export type Dir = 'down' | 'left' | 'right' | 'up';
 const DIRS: readonly Dir[] = ['down', 'left', 'right', 'up'];
 const HALF_W = 9;
 const FOOT_H = 10;

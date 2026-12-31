@@ -15,6 +15,7 @@ export const TEX: Record<string, TexDef> = {
   // ---- キャラ ----
   hero: t(32, 48, 16, '主人公の少年技師。行=向き(下,左,右,上)x4コマ歩行。index=dir*4+step、step0が立ち'),
   ...Object.fromEntries(NPC_IDS.map((id) => [`npc_${id}`, t(64, 80, 5, '0=故障(消灯・うなだれ) 1..4=修理後の待機ループ(目が灯る)')])),
+  npc_lantern_doze: t(64, 80, 4, '直る前のカンテラ。0,1=居眠り 2,3=起きている(火は弱い)'),
   ...Object.fromEntries([...NPC_IDS, 'hero', 'giant'].map((id) => [`face_${id}`, t(96, 96, 3, '会話用の顔。0=故障/真剣 1=通常 2=笑顔/高揚')])),
   boss_giant: t(256, 240, 5, 'ボス全身(胸像でも可)。0,1=待機 2=攻撃 3=ひるみ 4=鎮まった後'),
   boss_town: t(128, 144, 2, '街の奥にいる姿。0=沈黙 1=暴走(目と炉が赤い)'),

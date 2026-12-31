@@ -16,7 +16,7 @@ export class AudioEngine implements AudioApi {
   private player: SongPlayer | null = null;
   private fading: SongPlayer[] = [];
   private want: BgmKey | null = null;
-  private layers = 5;
+  private layers = 6;
   private tempo = 1;
   private _muted = false;
   private _volume = 0.7;
@@ -71,7 +71,7 @@ export class AudioEngine implements AudioApi {
   }
 
   setTownLayers(n: number): void {
-    this.layers = Math.min(5, Math.max(0, Math.round(n)));
+    this.layers = Math.min(6, Math.max(0, Math.round(n)));
     if (this.ctx) this.player?.setLayers(this.layers, this.ctx.currentTime);
   }
 

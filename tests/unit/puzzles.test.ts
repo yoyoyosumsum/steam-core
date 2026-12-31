@@ -11,8 +11,8 @@ const ALL: [string, PuzzleDef][] = [
   ...Object.values(BOSSES).flatMap((b) => b.blueprints.map((q, i): [string, PuzzleDef] => [`${b.id} 設計図${'ABCDEFG'[i]}`, q])),
 ];
 
-it('初回ビルドの15問とボス設計図3種が揃っている', () => {
-  expect(NPC_IDS.flatMap((id) => NPCS[id].questions)).toHaveLength(15);
+it('6体ぶんの18問とボス設計図3種が揃っている', () => {
+  expect(NPC_IDS.flatMap((id) => NPCS[id].questions)).toHaveLength(18);
   expect(BOSSES.giant.blueprints).toHaveLength(3);
 });
 
@@ -51,7 +51,7 @@ describe.each(ALL)('%s', (_label, q) => {
 
 describe('お題に指定された難度と導線', () => {
   it('1体目: Q1は2手・Q2は4〜5手で、どちらもコア1だけ', () => {
-    const [q1, q2, q3] = NPCS.boiler.questions;
+    const [q1, q2, q3] = NPCS.lantern.questions;
     expect(q1.deck).toEqual(['CORE_1']);
     expect(q1.solution).toHaveLength(2);
     expect(q2.deck).toEqual(['CORE_1']);
@@ -60,8 +60,20 @@ describe('お題に指定された難度と導線', () => {
     expect(q3.deck).toEqual(['CORE_1', 'CORE_2']);
   });
   it('1体目のQ3は2種類を切り替えないと解けない（切替の練習になっている）', () => {
-    const q3 = NPCS.boiler.questions[2];
+    const q3 = NPCS.lantern.questions[2];
     for (const only of q3.deck) expect(solve(parseRows(q3.rows), [only]).solvable).toBe(false);
+  });
+  it('最後の3問は、3種類とも使わないと解けず、手数は問題ごとに増える', () => {
+    const qs = NPCS.furnace.questions;
+    for (const q of qs) {
+      expect(solve(parseRows(q.rows), q.deck)).toMatchObject({ tilings: 1, usedCores: q.deck });
+      for (const drop of q.deck) expect(solve(parseRows(q.rows), q.deck.filter((c) => c !== drop)).solvable).toBe(false);
+    }
+    expect(qs.map((q) => q.solution.length)).toEqual([5, 6, 7]);
+  });
+  it('同じお題は二度と出ない', () => {
+    const all = NPC_IDS.flatMap((id) => NPCS[id].questions.map((q) => q.rows.join('/')));
+    expect(new Set(all).size).toBe(all.length);
   });
   it('どのNPCも、出題で使うコアはすべて requiredCores かバトル中の解放で賄える', () => {
     for (const id of NPC_IDS) {

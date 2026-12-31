@@ -116,7 +116,7 @@ class InputManager {
   /** シーン切替時などに、溜まった入力を捨てる */
   flush(): void { this.latch.clear(); this.just.clear(); this.rep.clear(); }
 
-  /** 画面に出すボタン名。例: label('a') → キーボードなら "X"、パッドなら "A" */
+  /** 画面に出すボタン名。例: label('a') → キーボードなら "X"、パッドなら "A"。仮想パッドは、ボタンに書いてある名前 */
   label(a: Action): string {
     const kb: Record<Action, string> = {
       left: '←', right: '→', up: '↑', down: '↓', a: 'X', b: 'Z', y: 'Space', l: 'Q', r: 'E',
@@ -126,6 +126,8 @@ class InputManager {
       left: '←', right: '→', up: '↑', down: '↓', a: 'A', b: 'B', y: 'Y', l: 'L1', r: 'R1',
       slot1: '', slot2: '', slot3: '', select: 'Select', start: 'Start',
     };
+    if (this.device === 'touch' && a === 'select') return '『やり直し』';
+    if (this.device === 'touch' && a === 'start') return '『ポーズ』';
     return (this.device === 'keyboard' ? kb : pad)[a];
   }
 
