@@ -7,14 +7,17 @@ export const BALANCE = {
     /** 1マス自然落下にかかるms。じっくり考える通常戦なので遅め */
     gravityMs: 1100,
     /** 下を押しているあいだの速さ（自然落下の何倍か） */
-    softDropRate: 1.4,
+    softDropRate: 12,
     /** 接地してから固定されるまでの猶予ms */
     lockDelayMs: 600,
+    /** 下を押しているあいだ、その猶予が減る速さ（落下ほど速めず、置く前に直す間を残す） */
+    softLockRate: 4,
   },
   boss: {
     gravityMs: 750,
-    softDropRate: 1.4,
+    softDropRate: 12,
     lockDelayMs: 280,
+    softLockRate: 4,
     attackMs: 20_000,
     defenseMs: 12_000,
     damagePerCell: 2,

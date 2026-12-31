@@ -214,7 +214,7 @@ export class TownScene extends Phaser.Scene {
     const missing = state.missingCores(npc);
     if (missing.length) {
       audio.sfx('error');
-      const names = missing.map((c) => `「${CORES[c].nick}」`).join('と');
+      const names = missing.map((c) => `${CORES[c].name}「${CORES[c].nick}」`).join('と');
       return this.say([narr(`＊ ${NEED_CORE_TEXT}`), narr(`＊ 足りないのは ${names}。\n　 ほかの機械を 直せば 手に入るかもしれない。`)]);
     }
     if ((await this.dialog.choose(narr(`＊ ${npc.name}を 修理する？`), ['修理する', 'やめておく'])) !== 0) return this.nodOff(id, npc.dialogue.decline ?? []);

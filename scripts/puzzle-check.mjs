@@ -17,7 +17,7 @@ try {
     const r = solve(parseRows(arg('rows').split('/')), deck);
     console.log(r.solvable ? `解けます: ${r.pieces}手 / 組み方${r.tilings}通り / 手順${r.orders}通り / 行き止まり${r.deadEnds}` : `解けません: ${r.reason}`);
     if (r.solvable) {
-      console.log(`使うコア: ${r.usedCores.join(', ')}`);
+      console.log(`使うモジュール: ${r.usedCores.join(', ')}`);
       console.log(`solution: [${fmt(r.solution)}]`);
     } else bad++;
   } else {
@@ -27,7 +27,7 @@ try {
       ...NPC_IDS.flatMap((id) => NPCS[id].questions.map((q, i) => [`${NPCS[id].name} Q${i + 1}`, q])),
       ...Object.values(BOSSES).flatMap((b) => b.blueprints.map((q, i) => [`${b.name} ${'ABCDEFG'[i]}`, q])),
     ];
-    console.log('判定  手数  組み方   手順  行止り  未使用コア  問題');
+    console.log('判定  手数  組み方   手順  行止り  未使用      問題');
     for (const [label, q] of all) {
       const target = parseRows(q.rows);
       const built = q.solution.reduce((b, [c, r, x]) => b && dropPiece(b, c, r, x), createBoard());

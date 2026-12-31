@@ -34,7 +34,7 @@ const lantern: NpcDef = {
       rows: ['.BBBB.', '.BRRB.', '.BRRB.', '.BRRB.'],
       solution: [['CORE_1', 3, 1], ['CORE_1', 1, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
       teach: 'switch',
-      hint: 'コア2の 熱は\n一か所 だけじゃぞい',
+      hint: 'モジュール2の 熱は\n一か所 だけじゃぞい',
     },
   ],
   dialogue: {
@@ -126,7 +126,7 @@ const boiler: NpcDef = {
       { who: 'narr', text: '＊ 胸のコアが 冷えきっている。\n　 手持ちのモジュールで 作り直せそうだ。' },
     ],
     start: [
-      { who: 'hero', text: '（よし。 二つの コアを 切り替えながら……）', face: 1 },
+      { who: 'hero', text: '（よし。 二つの モジュールを 切り替えながら……）', face: 1 },
     ],
     failed: [
       { who: 'boiler', text: '……ザンネン……ダ……', face: 0, speed: 60 },
@@ -137,7 +137,7 @@ const boiler: NpcDef = {
       { who: 'boiler', text: 'おお……！ 見える！ 見えるぞ！\nなんと小さな 技師どのだ！', face: 2 },
       { who: 'boiler', text: '門番として 百年。\n門のほうが 先に開かなくなるとは\n思わなんだ。', face: 1 },
       { who: 'boiler', text: 'さあ 門を開けよう。\n街のみんなも 見てやってくれんか。', face: 2 },
-      { who: 'boiler', text: 'それと 礼に これを。\n番の あいだ 磨いておった コアだ。', face: 1 },
+      { who: 'boiler', text: 'それと 礼に これを。\n番の あいだ 磨いておった モジュールだ。', face: 1 },
     ],
     after: [
       [
@@ -182,12 +182,12 @@ const valve: NpcDef = {
       { who: 'valve', text: '……シュー…… シュー…………', face: 0, speed: 70 },
       { who: 'valve', text: 'マワ……ラ……ナイ…………', face: 0, speed: 70 },
     ],
-    start: [{ who: 'hero', text: '（ななめの熱…… さっきの コア3だ！）', face: 2 }],
+    start: [{ who: 'hero', text: '（ななめの熱…… さっきの モジュール3だ！）', face: 2 }],
     failed: [{ who: 'valve', text: '……ザンネン……\nシュー…………', face: 0, speed: 60 }],
     repaired: [
       { who: 'valve', text: 'シュポーーーッ！\nまわる まわる！ まわるわあ！', face: 2, shake: true },
       { who: 'valve', text: 'アタシが止まると 街じゅうの\n蒸気が 迷子になっちゃうのよ。', face: 1 },
-      { who: 'valve', text: 'お礼に これ あげる。 配管の奥で\nアツアツに なってた コアよ！', face: 2 },
+      { who: 'valve', text: 'お礼に これ あげる。 配管の奥で\nアツアツに なってた モジュールよ！', face: 2 },
     ],
     after: [
       [
@@ -232,7 +232,7 @@ const spark: NpcDef = {
       { who: 'spark', text: '……ビ…… ビビ…………', face: 0, speed: 70 },
       { who: 'spark', text: 'デンキ…… ナナメニ……\nハシッテ…………', face: 0, speed: 70 },
     ],
-    start: [{ who: 'hero', text: '（びりびり する……！\n　 高熱コアの 出番かな）', face: 1 }],
+    start: [{ who: 'hero', text: '（びりびり する……！\n　 高熱型の 出番かな）', face: 1 }],
     failed: [{ who: 'spark', text: 'ビ…… ザンネン…… ダ……', face: 0, speed: 60 }],
     repaired: [
       { who: 'spark', text: 'バチバチバチィッ！！\nっしゃあ 復活ゥ！！', face: 2, shake: true },
@@ -347,5 +347,5 @@ const furnace: NpcDef = {
 
 export const NPCS: Record<NpcId, NpcDef> = { lantern, boiler, valve, spark, clock, furnace };
 export const NPC_IDS: readonly NpcId[] = ['lantern', 'boiler', 'valve', 'spark', 'clock', 'furnace'];
-/** コア不足のときのメッセージ（確定仕様の文言） */
-export const NEED_CORE_TEXT = 'まだコアが足りていないようだ';
+/** モジュール不足のときのメッセージ（確定仕様の文言） */
+export const NEED_CORE_TEXT = 'まだモジュールが足りていないようだ';

@@ -9,7 +9,7 @@ import { drawPanel, panel } from '../../ui/panel';
 import { text } from '../../ui/text';
 import { DEPTH } from './world';
 
-/** 画面隅の小さな情報。手持ちコアと修理数 */
+/** 画面隅の小さな情報。手持ちモジュールと修理数 */
 export class TownHud {
   private root: Phaser.GameObjects.Container;
   private guide: Phaser.GameObjects.Container | null = null;

@@ -4,8 +4,8 @@ import { canPlace, createBoard, landingY, placePiece, shapeOf } from './board';
 
 export interface PlacedPiece { id: number; coreId: CoreId; rot: Rot; x: number; y: number }
 export interface ActivePiece { coreId: CoreId; slot: number; rot: Rot; x: number; y: number }
-/** softDropRate: 下を押しているあいだ、落下と固定が何倍の速さで進むか */
-export interface FallTiming { gravityMs: number; softDropRate: number; lockDelayMs: number }
+/** 下を押しているあいだ、softDropRate=落下 / softLockRate=接地してから固定まで が何倍の速さで進むか */
+export interface FallTiming { gravityMs: number; softDropRate: number; lockDelayMs: number; softLockRate: number }
 
 export type FallerEvent =
   | { type: 'step' }
@@ -118,21 +118,20 @@ export class PieceFaller {
     if (!this.canAct) return [];
     const a = this.active!;
     const ev: FallerEvent[] = [];
-    const elapsed = this.softDropping ? dt * Math.max(1, this.timing.softDropRate) : dt;
     if (this.grounded) {
       if (!this.touching) {
         this.touching = true;
         ev.push({ type: 'touch' });
       }
       this.gravityAcc = 0;
-      this.lockAcc += elapsed;
+      this.lockAcc += this.softDropping ? dt * this.timing.softLockRate : dt;
       if (this.lockAcc >= this.timing.lockDelayMs) ev.push(...this.lock(false, 0));
       return ev;
     }
     this.touching = false;
     this.lockAcc = 0;
     const step = Math.max(8, this.timing.gravityMs);
-    this.gravityAcc += elapsed;
+    this.gravityAcc += this.softDropping ? dt * this.timing.softDropRate : dt;
     while (this.gravityAcc >= step && !this.grounded) {
       this.gravityAcc -= step;
       a.y++;

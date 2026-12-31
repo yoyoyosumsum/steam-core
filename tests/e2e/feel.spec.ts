@@ -1,7 +1,7 @@
 // 手触りと見た目の約束: 走る・下入力・移動の練習・起きた灯り番の灯り・場所を移るときの暗転
 import type { Page } from '@playwright/test';
 import { BALANCE } from '../../src/data/balance';
-import { advanceUntil, expect, openWith, playStep, probe, tap, test, waitProbe, waitReady } from './helpers';
+import { advanceUntil, expect, openWith, probe, setDebug, tap, test, waitProbe } from './helpers';
 
 /** 画面の一部の明るさ 0..255 を1フレームごとに記録しはじめる。範囲は 640×360 での座標 */
 const watchLight = (page: Page, box = { x: 0, y: 0, w: 640, h: 360 }) => page.evaluate((b) => {
@@ -115,10 +115,12 @@ test('左右移動の練習は、動かしてから元の場所に戻すと済�
   expect((await probe(page)).x).toBe(home);
 });
 
-test('下を押すと1.4倍で落ち、次のモジュールには勢いが残らない', async ({ page }) => {
+test('下を押すと12倍で落ち、次のモジュールには勢いが残らない', async ({ page }) => {
   await openWith(page, '?scene=Puzzle&npcId=boiler', {});
+  // 自然落下を止めておき、下を押した分だけを測る
+  await setDebug(page, { noGravity: true });
   await advanceUntil(page, (p) => p.canAct);
-  /** 1段落ちるのにかかった時間を、ゲーム内の時計で測る。段は続けて4つ */
+  /** 1段落ちるのにかかった時間を、ゲーム内の時計で測る。続けて3段の平均 */
   const pace = () => page.evaluate(() => new Promise<number>((done) => {
     const { game } = window.__GAME__;
     const y = () => (window.__GAME__.probe as any).y as number;
@@ -134,13 +136,22 @@ test('下を押すと1.4倍で落ち、次のモジュールには勢いが残�
     };
     game.events.on('poststep', step);
   }));
+  const measuring = pace();
   await page.keyboard.down('ArrowDown');
-  const fast = await pace();
-  expect(Math.abs(fast - BALANCE.puzzle.gravityMs / 1.4), `${fast}ms`).toBeLessThan(40);
-  // 押したまま落としきる
-  await tap(page, 'ArrowUp');
+  const fast = await measuring;
+  expect(Math.abs(fast - BALANCE.puzzle.gravityMs / 12), `${fast}ms`).toBeLessThan(25);
+  // 押したまま置く。次は、押し直すまで自然落下のまま
   await waitProbe(page, (p) => p.canAct && p.pieces === 1);
+  await page.waitForTimeout(400);
+  expect((await probe(page)).y).toBe(0);
+  await setDebug(page, { noGravity: false });
   const next = await pace();
   expect(Math.abs(next - BALANCE.puzzle.gravityMs), `${next}ms`).toBeLessThan(40);
+  await page.keyboard.up('ArrowDown');
+  await tap(page, 'KeyR');
+  await waitProbe(page, (p) => p.canAct && p.pieces === 0);
+  const again = pace();
+  await page.keyboard.down('ArrowDown');
+  expect(await again).toBeLessThan(150);
   await page.keyboard.up('ArrowDown');
 });

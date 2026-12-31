@@ -29,11 +29,13 @@ const GROUP_LABEL: Record<string, string> = {
 /** 表示名・最小・最大・刻み。ここに無い項目も自動で出る */
 const META: Record<string, [label: string, min: number, max: number, step: number]> = {
   'puzzle.gravityMs': ['落下 1マスms', 100, 4000, 50],
-  'puzzle.softDropRate': ['下を押したときの倍率', 1, 20, 0.1],
+  'puzzle.softDropRate': ['下を押したときの落下倍率', 1, 30, 0.5],
   'puzzle.lockDelayMs': ['固定までの猶予 ms', 0, 2000, 20],
+  'puzzle.softLockRate': ['下を押したときの固定倍率', 1, 20, 0.5],
   'boss.gravityMs': ['落下 1マスms', 100, 3000, 50],
-  'boss.softDropRate': ['下を押したときの倍率', 1, 20, 0.1],
+  'boss.softDropRate': ['下を押したときの落下倍率', 1, 30, 0.5],
   'boss.lockDelayMs': ['固定までの猶予 ms', 0, 1500, 20],
+  'boss.softLockRate': ['下を押したときの固定倍率', 1, 20, 0.5],
   'boss.attackMs': ['攻撃ターン ms', 5000, 90000, 500],
   'boss.defenseMs': ['守備ターン ms', 3000, 40000, 500],
   'boss.damagePerCell': ['1マスのダメージ', 1, 10, 1],
@@ -231,12 +233,12 @@ export function installDebugPanel(game: Phaser.Game): void {
   ];
 
   const stateSection = (): Child[] => [
-    h('コア'),
+    h('モジュール'),
     row(...CORE_IDS.map((id) => toggleBtn(`${CORES[id].name} ${CORES[id].nick}`, () => state.hasCore(id), (v) => mutate(() => { if (v) state.unlockCore(id); else state.lockCore(id); })))),
     h('修理済みのNPC'),
     row(...NPC_IDS.map((id) => toggleBtn(NPCS[id].name, () => state.isRepaired(id), (v) => mutate(() => state.setRepaired(id, v))))),
     h('まとめて'),
-    row(btn('コアを全部解放', () => mutate(() => CORE_IDS.forEach((c) => state.unlockCore(c)))),
+    row(btn('モジュールを全部解放', () => mutate(() => CORE_IDS.forEach((c) => state.unlockCore(c)))),
       btn('全員直す', () => mutate(() => NPC_IDS.forEach((n) => state.completeNpc(NPCS[n])))),
       btn('最初の状態へ', () => mutate(() => state.reset())),
       btn('セーブを消してタイトルへ', () => { state.reset(); state.clearSave(); warp(SCENES.title); }, 'hot')),

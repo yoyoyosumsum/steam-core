@@ -541,7 +541,7 @@ export class PuzzleScene extends Phaser.Scene {
     await this.beginQuestion(unlocked);
   }
 
-  /** バトルの途中で新しいコアが手に入る見せ場 */
+  /** バトルの途中で新しいモジュールが手に入る見せ場 */
   private async unlockCeremony(id: CoreId): Promise<void> {
     this.mode = 'unlock';
     const def = CORES[id];

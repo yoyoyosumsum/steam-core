@@ -1,4 +1,4 @@
-// はじめからの導線と、コア不足の足止め
+// はじめからの導線と、モジュール不足の足止め
 import { NPCS } from '../../src/data/npcs';
 import { advanceUntil, challenge, expect, openWith, playStep, probe, save, SAVE_KEY, scene, solveNpc, tap, test, texts, waitProbe, waitReady, waitScene, walkOut, walkPath } from './helpers';
 
@@ -49,7 +49,7 @@ test('灯り番に気づかず先へ行こうとすると、いちどだけ い�
   await walkOut(page, 'shaft');
 });
 
-test('灯り番を飛ばして門番に話しかけると、コアが足りない', async ({ page }) => {
+test('灯り番を飛ばして門番に話しかけると、モジュールが足りない', async ({ page }) => {
   await openWith(page, '?scene=Town&warpTo=boiler', {});
   await waitProbe(page, (p) => p.near === 'boiler');
   for (let i = 0; i < 25; i++) { await tap(page, 'KeyX'); await page.waitForTimeout(60); }
@@ -94,7 +94,7 @@ test('前の版のセーブからでも、直した続きから遊べる', async
   expect((await probe(page)).npcId).toBe('valve');
 });
 
-test('コアが足りないNPCには挑めず「まだコアが足りていないようだ」と出る', async ({ page }) => {
+test('モジュールが足りないNPCには挑めず「まだモジュールが足りていないようだ」と出る', async ({ page }) => {
   await openWith(page, '?scene=Town&warpTo=spark', { repairedNpcs: ['lantern'], unlockedCores: ['CORE_1', 'CORE_2'] });
   await waitScene(page, 'Town');
   await waitProbe(page, (p) => !p.busy && p.near === 'spark');
@@ -106,7 +106,7 @@ test('コアが足りないNPCには挑めず「まだコアが足りていな�
     await tap(page, 'KeyX');
     await page.waitForTimeout(40);
   }
-  expect(seen.join('\n')).toContain('まだコアが足りていないようだ');
+  expect(seen.join('\n')).toContain('まだモジュールが足りていないようだ');
   expect(await scene(page)).toBe('Town');
   expect((await probe(page)).busy).toBe(false);
 });

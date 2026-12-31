@@ -160,7 +160,7 @@ export async function repairScene(s: Stage, id: NpcId): Promise<void> {
   await world.wakeZone(id);
 }
 
-/** 新しいコアを高くかかげる */
+/** 新しいモジュールを高くかかげる */
 export async function coreGet(s: Stage, id: CoreId): Promise<void> {
   const { scene, hero } = s;
   const c = CORES[id];

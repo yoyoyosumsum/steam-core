@@ -7,7 +7,7 @@ import { AREAS } from '../../src/data/areas';
 import * as lessons from '../../src/data/lessons';
 import { BOSSES } from '../../src/data/bosses';
 import { CORES } from '../../src/data/cores';
-import { NPCS, NPC_IDS } from '../../src/data/npcs';
+import { NEED_CORE_TEXT, NPCS, NPC_IDS } from '../../src/data/npcs';
 import * as town from '../../src/data/townMap';
 import * as tunnel from '../../src/data/tunnelMap';
 import { ACTIONS } from '../../src/systems/input';
@@ -61,6 +61,12 @@ describe('文面', () => {
     expect(Object.keys(files).length).toBeGreaterThan(30);
     const code = Object.entries(files).map(([f, src]) => [f, src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')]);
     expect(code.filter(([, src]) => /お題|ツモ|チュートリアル/.test(src)).map(([f]) => f)).toEqual([]);
+  });
+  it('積んでいく四角は「モジュール」。「コア」は機械に渡すもののほうだけ', () => {
+    expect(Object.values(CORES).map((c) => c.name)).toEqual(['モジュール1', 'モジュール2', 'モジュール3', 'モジュール4']);
+    expect(strings(CORES).filter((s) => /コア/.test(s))).toEqual([]);
+    expect(strings([NPCS, lessons, town, tunnel, AREAS, BOSSES]).filter((s) => /コア ?[0-9０-９]|[熱点角]コア/.test(s))).toEqual([]);
+    expect(NEED_CORE_TEXT).toBe('まだモジュールが足りていないようだ');
   });
   it('灯り番は、本来の形のコアを新しく作って渡すことを、頼む前に話す', () => {
     const wake = strings(NPCS.lantern.dialogue.wake).join('');

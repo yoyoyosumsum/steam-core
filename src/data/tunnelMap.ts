@@ -197,7 +197,7 @@ export const SNORE_LINES: readonly DialogLine[] = [
 export const INTRO_CARDS: readonly string[] = [
   '蒸気の むこうで\nだれかに 呼ばれた気がした。',
   '気がつくと きみは\n白い霧の中を 落ちていた。',
-  '手には 使いなれた 工具と\nひとつの あたたかい コア。',
+  '手には 使いなれた 工具と\nひとつの あたたかい モジュール。',
 ];
 export const INTRO_LINES: readonly DialogLine[] = [
   { who: 'hero', text: '（……いたた。 ここは……？）', face: 0 },

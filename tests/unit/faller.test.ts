@@ -3,7 +3,7 @@ import { boardToRows, parseRows } from '../../src/core/board';
 import { BALANCE } from '../../src/data/balance';
 import { PieceFaller, SPAWN_X, type FallTiming } from '../../src/core/faller';
 
-const timing: FallTiming = { gravityMs: 1000, softDropRate: 2, lockDelayMs: 500 };
+const timing: FallTiming = { gravityMs: 1000, softDropRate: 2, lockDelayMs: 500, softLockRate: 4 };
 let f: PieceFaller;
 beforeEach(() => {
   f = new PieceFaller(['CORE_1', 'CORE_2', 'CORE_3'], { ...timing });
@@ -109,8 +109,8 @@ describe('落下と固定', () => {
     f.holdDown(true);
     expect(f.softDropping).toBe(true);
   });
-  it('下の速さは、通常戦もボス戦も自然落下の1.4倍', () => {
-    for (const t of [BALANCE.puzzle, BALANCE.boss]) expect(t.softDropRate).toBe(1.4);
+  it('下の速さは、通常戦もボス戦も自然落下の12倍', () => {
+    for (const t of [BALANCE.puzzle, BALANCE.boss]) expect(t.softDropRate).toBe(12);
   });
   it('ハードドロップは即固定。ゴーストの位置と一致する', () => {
     f.moveX(-1);
@@ -139,10 +139,11 @@ describe('落下と固定', () => {
     run(1008);
     expect(f.active!.y).toBe(7);
   });
-  it('接地中の下入力は、落下と同じ倍率で固定を早める', () => {
+  it('接地中の下入力は softLockRate 倍で固定を早める。落下の倍率には引きずられない', () => {
+    f.timing.softDropRate = 100;
     f.active!.y = 8;
     f.holdDown(true);
-    expect(run(240).map((e) => e.type)).toEqual(['touch']);
+    expect(run(112).map((e) => e.type)).toEqual(['touch']);
     expect(run(32).map((e) => e.type)).toContain('locked');
   });
   it('1フレームが長くても床を突き抜けない', () => {

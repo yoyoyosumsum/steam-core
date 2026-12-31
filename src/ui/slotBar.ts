@@ -3,12 +3,15 @@ import type { CoreId } from '../types';
 import { input } from '../systems/input';
 import { text } from './text';
 
-const W = 92;
+const W = 64;
 const H = 44;
 const GAP = 4;
-export const SLOT_BAR_W = W * 3 + GAP * 2;
+/** 左端の見出し「モジュール」の幅 */
+const HEAD = 84;
+export const SLOT_BAR_W = HEAD + W * 3 + GAP * 2;
+const slotX = (i: number): number => HEAD + i * (W + GAP);
 
-/** 画面上部の「ツモ1〜3」。使えない枠は鉄のシャッターが閉まっている */
+/** 画面上部の「ツモ1〜3」。見出し「モジュール」の右に、絵と種類の番号を並べる。使えない枠は鉄のシャッターが閉まっている */
 export class SlotBar {
   readonly root: Phaser.GameObjects.Container;
   private slots: { g: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text; shutter: Phaser.GameObjects.Graphics }[] = [];
@@ -21,8 +24,9 @@ export class SlotBar {
 
   constructor(private scene: Phaser.Scene, x: number, y: number) {
     this.root = scene.add.container(x, y);
+    this.root.add(text(scene, 0, 13, 'モジュール', { color: '#d9c7a8' }));
     for (let i = 0; i < 3; i++) {
-      const sx = i * (W + GAP);
+      const sx = slotX(i);
       const g = scene.add.graphics();
       const icon = scene.add.image(sx + 4, 2, 'coreicon_CORE_1').setOrigin(0, 0).setVisible(false);
       const label = text(scene, sx + 48, 12, `${i + 1}`, { color: '#b4b5b8' });
@@ -42,7 +46,7 @@ export class SlotBar {
       const id = deck[i];
       s.icon.setVisible(!!id);
       s.label.setVisible(!!id);
-      if (id) { s.icon.setTexture(`coreicon_${id}`); s.label.setText(`コア${id.slice(-1)}`).setX(i * (W + GAP) + 43); }
+      if (id) { s.icon.setTexture(`coreicon_${id}`); s.label.setText(id.slice(-1)); }
       this.scene.tweens.killTweensOf(s.shutter);
       if (!id) s.shutter.setVisible(true).setScale(1, 1);
       else if (opts.animateFrom !== undefined && i >= opts.animateFrom) {
@@ -62,7 +66,7 @@ export class SlotBar {
     const changed = this.selected >= 0;
     this.selected = slot;
     this.slots.forEach((s, i) => {
-      const sx = i * (W + GAP);
+      const sx = slotX(i);
       const on = i === slot && !!this.deck[i];
       s.g.clear();
       s.g.fillStyle(0x17131a, 1).fillRect(sx, 0, W, H);

@@ -72,14 +72,14 @@ test('ボス戦の補助: ターン終了・無敵・即撃破', async ({ page }
   await advanceUntil(page, (p) => p.scene === 'Ending', { timeout: 60_000 });
 });
 
-test('コアと修理状態の切替が街に即反映される', async ({ page }) => {
+test('モジュールと修理状態の切替が街に即反映される', async ({ page }) => {
   await openWith(page, '?scene=Town', {});
   await waitScene(page, 'Town');
   await openPanel(page);
   await openSection(page, '進行状況');
-  await panel(page).getByRole('button', { name: /コア3/ }).click();
+  await panel(page).getByRole('button', { name: /モジュール3/ }).click();
   expect(await page.evaluate(() => window.__GAME__.state.data.unlockedCores)).toEqual(['CORE_1', 'CORE_3']);
-  await panel(page).getByRole('button', { name: /コア3/ }).click();
+  await panel(page).getByRole('button', { name: /モジュール3/ }).click();
   expect(await page.evaluate(() => window.__GAME__.state.data.unlockedCores)).toEqual(['CORE_1']);
   await button(page, '全員直す').click();
   await waitProbe(page, (p) => p.repaired.length === 6);
