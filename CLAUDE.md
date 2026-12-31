@@ -22,7 +22,7 @@
 | `npm run puzzle:check` | 全問の手数・手順数・行き止まり数を表にする。`-- --deck=1,2 --rows=".BBBB./.BRRB./.BRRB./.BRRB."` で思いついたお題も試せる |
 | `node scripts/measure-audio.mjs 5173` | 曲と効果音の音量・無音・音割れを計測 |
 | `npm run typecheck` | 型検査 |
-| `npm run build:single` | `release/steam-core.html` を生成。1ファイルで動き、ダブルクリックで遊べる |
+| `npm run build:single` | `release/steam-core.html` を生成。1ファイルで動き、パソコンのブラウザならダブルクリックで遊べる。アプリ内のプレビューや iPhone のファイル表示など、スクリプトが動かない開き方では遊べない |
 
 直接起動: `/?scene=Puzzle&npcId=clock&question=1`、`/?scene=Boss&bossId=giant&skipIntro=true&startPhase=defense`、`/?scene=Town&warpTo=spark`、`/?scene=Puzzle&npcId=lantern`（教わる流れ）。`warpTo` は相手のID・`boss`・`start`（地下の小部屋）・`gate`（街の入口）
 
@@ -131,6 +131,7 @@
   - `board.ts` 物理と一致判定 / `faller.ts` 落下中ツモ / `puzzleSession.ts` 通常戦の進行 / `bossSession.ts` ボス戦の進行 / `defenseSim.ts` 守備モード / `gameState.ts` セーブと進行判定
 - `src/data/` 差し替え可能なデータ。歩ける場所は `areas.ts` に集まる（`tunnelMap.ts`＝地下3か所、`townMap.ts`＝街、型は `areaTypes.ts`）。場所を足すときは `AreaDef` を1つ書いて `AREAS` に入れる。出入口が歩いてつながることは `areas.test.ts` が確かめる。
 - `src/gfx/` プロシージャルなドット絵。サイズとフレームは `contract.ts` と `townTextures.ts` で宣言し、`registry.ts` が焼く。**`src/assets/sprites/<キー>.png` を置くとその絵に差し替わる**。1ドット=2px。
+- 起動するまでの表示は `index.html` の `#boot`（HTMLとCSSだけ）。最初の画面が出たら `main.ts` が消す。スクリプトが動かない・起動中に失敗したときは、真っ黒のままにせず理由と開き方を出す（`boot.spec.ts` で検査）。
 - `src/audio/` Web Audio シンセ。街のBGMは直したNPCの数（0〜6）だけ楽器が増える。
 - `src/systems/` 入力・画面遷移・デバッグ。入力は必ず `input` を通す（Phaserのキーボードは使わない）。
 - `src/ui/` 会話箱・盤面表示・パネル・スポットライト等の部品。

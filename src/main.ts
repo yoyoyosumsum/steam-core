@@ -46,9 +46,12 @@ function snapScale(): void {
 game.scale.on(Phaser.Scale.Events.RESIZE, snapScale);
 game.events.once(Phaser.Core.Events.READY, snapScale);
 
+/** 起動中の表示（index.html）。最初の画面が出たら消す */
+let boot = document.getElementById('boot');
 let frame = 0;
 game.events.on(Phaser.Core.Events.PRE_STEP, (_t: number, dt: number) => {
   frame++;
+  if (boot && probe.ready) { boot.remove(); boot = null; }
   input.update(dt);
   state.data.playMs += dt;
 });

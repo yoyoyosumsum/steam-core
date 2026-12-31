@@ -10,10 +10,47 @@
   body { color-scheme: dark; touch-action: none; user-select: none; -webkit-user-select: none; }
   #game { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
   #game canvas { image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; outline: none; }
+
+  /* 起動するまでの表示。スクリプトが動かない開き方でも読めるよう、HTMLとCSSだけで出す。始まったら main.ts が消す */
+  #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; box-sizing: border-box;
+    color: #e9dcc0; font: 16px/1.7 system-ui, sans-serif; text-align: center; opacity: 0; animation: boot-in .3s .7s forwards; }
+  #boot p { margin: 0; }
+  #boot .name { color: #ffd777; font-size: 24px; font-weight: 700; letter-spacing: .12em; }
+  #boot .help { max-width: 34em; padding: 14px 20px; border: 2px solid #a8722a; background: #17131a; text-align: left; opacity: 0; animation: boot-in .3s 5s forwards; }
+  #boot .help ul { margin: 6px 0 0; padding-left: 1.3em; }
+  #boot.failed, #boot.failed .help { opacity: 1; animation: none; }
+  #boot-error { margin: 10px 0 0; color: #ff9d80; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  #boot-error:empty { display: none; }
+  @keyframes boot-in { to { opacity: 1; } }
 </style>
 </head>
 <body>
 <div id="game"></div>
+<div id="boot">
+  <p class="name">STEAM CORE</p>
+  <p>ボイラーに 火を 入れています……</p>
+  <div class="help">
+    <p>しばらく待っても 始まらないときは、この開き方では ゲームを 動かせません。</p>
+    <ul>
+      <li>アプリの中の プレビューではなく、Chrome・Edge・Safari などの ブラウザで 開いてください。</li>
+      <li>iPhone・iPad では、保存したファイルの プレビューからは 遊べません。</li>
+    </ul>
+    <p id="boot-error"></p>
+  </div>
+</div>
+<script>
+  // 起動の途中で失敗したら、真っ黒のままにせず理由を出す（始まったあとは #boot が無いので何もしない）
+  (function () {
+    function fail(m) {
+      var b = document.getElementById('boot'), e = document.getElementById('boot-error');
+      if (!b || !e) return;
+      b.className = 'failed';
+      if (!e.textContent) e.textContent = 'エラー: ' + m;
+    }
+    window.addEventListener('error', function (e) { fail(e.message || '読み込みに失敗しました'); });
+    window.addEventListener('unhandledrejection', function (e) { fail(String((e.reason && e.reason.message) || e.reason)); });
+  })();
+</script>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
