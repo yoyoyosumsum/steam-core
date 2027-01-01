@@ -4,6 +4,7 @@ import { audio } from '../../../audio/index';
 import { Hearth, SHOT_WARN_MS, type HearthDef } from '../../../core/field/hearth';
 import { state } from '../../../core/gameState';
 import { HEARTH, hearthTuning, LID_POS, PILOT } from '../../../data/fields';
+import { ensureTexture } from '../../../gfx/registry';
 import { DEPTH } from '../world';
 import type { FieldCtx, FieldTarget, Gimmick } from './types';
 
@@ -53,8 +54,8 @@ export class HearthGimmick implements Gimmick {
     const { scene } = this.ctx;
     const frozen = this.stage < 2;
     if (frozen && !this.frost) {
-      const cold = scene.add.image(0, 0, 'ground_foundry_cold').setOrigin(0, 0).setDepth(0.4);
-      const warm = scene.add.image(0, 0, 'ground_foundry').setOrigin(0, 0).setDepth(0.5).setMask(this.hole.createGeometryMask());
+      const cold = scene.add.image(0, 0, ensureTexture(scene, 'ground_foundry_cold')).setOrigin(0, 0).setDepth(0.4);
+      const warm = scene.add.image(0, 0, ensureTexture(scene, 'ground_foundry')).setOrigin(0, 0).setDepth(0.5).setMask(this.hole.createGeometryMask());
       this.frost = [cold, warm];
     } else if (!frozen && this.frost && !this.spreading) { this.frost.forEach((o) => o.clearMask().destroy()); this.frost = null; }
     if (!frozen) this.held = false;

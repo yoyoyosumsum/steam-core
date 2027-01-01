@@ -9,6 +9,8 @@ const with_ = (...repairedNpcs: NonNullable<Seed['repairedNpcs']>): Seed => ({ r
 const OPEN = with_('lantern', 'boiler', 'valve');
 const ALL = with_('lantern', 'boiler', 'valve', 'spark', 'clock', 'furnace');
 const T = 32;
+/** k 本目の水路の、手前の岸から */
+const atCanal = (k: 0 | 1): Seed => ({ ...with_('lantern', 'boiler'), area: 'plaza', playerPos: { x: 31.5 * T, y: (k ? 19 : 31) * T } });
 
 /** はじめの状態から、ある飛びかたをするまでの最短の操作 */
 function shortest(k: 0 | 1, want: 'bounce' | 'splash'): string {
@@ -36,8 +38,7 @@ test('広場: 2本の水路を格子とハンドルだけで渡り、ヴァル�
 });
 
 test('広場: 渡ったあと、やめたくなったら水に入って手前の岸へ戻れる。途中で閉じても岸から続く', async ({ page }) => {
-  await openWith(page, '?scene=Town&warpTo=boiler', with_('lantern', 'boiler'));
-  await walkTo(page, 31.5, 31);
+  await openWith(page, '?scene=Town', atCanal(0));
   await playMaze(page, 0, 'FF');
   // 島の上でやめると、つづきは手前の岸から
   await quitAndResume(page);
@@ -55,7 +56,6 @@ test('広場: 渡ったあと、やめたくなったら水に入って手前の
   await waitProbe(page, (p) => p.field[0].at === 'near' && !p.holding && !p.busy);
 });
 
-const atCanal = (k: 0 | 1): Seed => ({ ...with_('lantern', 'boiler'), area: 'town', playerPos: { x: 31.5 * T, y: (k ? 19 : 31) * T } });
 test('広場: 切れ目のない柵へ飛ぶと、はね返されて元の足場へ戻る', async ({ page }) => {
   await openWith(page, '?scene=Town', atCanal(1));
   await playMaze(page, 1, shortest(1, 'bounce'));
@@ -71,7 +71,7 @@ for (const k of [0, 1] as const) test(`広場: ${k + 1}本目の水路で足場�
 });
 
 test('時計塔: 3つの壁を登ってクロックに会える。途中で閉じても、登った床から続く', async ({ page }) => {
-  await openWith(page, '?scene=Town', { ...OPEN, area: 'town', playerPos: { x: 90, y: 210 } });
+  await openWith(page, '?scene=Town', { ...OPEN, area: 'plaza', playerPos: { x: 90, y: 210 } });
   await reachClock(page);
   expect((await save(page)).field.tower).toBe(3);
   await challenge(page);
@@ -90,7 +90,7 @@ test('時計塔: 熱がたまると元の床へ戻される。つかまったま
   await quitAndResume(page);
   expect(await probe(page)).toMatchObject({ area: 'tower', holding: false });
   expect((await probe(page)).player.y / T).toBeGreaterThan(GEAR_WALLS[0].floorY - 0.3);
-  await walkOut(page, 'town');
+  await walkOut(page, 'wayTower');
 });
 
 test('時計塔: 直したあとは、手すりの切れ目から すぐ下りられる', async ({ page }) => {
@@ -100,7 +100,7 @@ test('時計塔: 直したあとは、手すりの切れ目から すぐ下り�
 });
 
 test('配電街: 3つの部屋を抜けてスパークに会える。部屋の途中で閉じても続く', async ({ page }) => {
-  await openWith(page, '?scene=Town', { ...OPEN, area: 'town', playerPos: { x: 1190, y: 210 } });
+  await openWith(page, '?scene=Town', { ...OPEN, area: 'plaza', playerPos: { x: 1190, y: 210 } });
   await reachSpark(page);
   expect((await probe(page)).field[0].room).toBe(2);
   await challenge(page);
@@ -148,11 +148,11 @@ test('溶鉱炉: はじめは凍っていて話せない。蒸気を受けて火
   expect((await probe(page)).npcId).toBe('furnace');
 });
 
-test('機関車: 全員直すと大ボイラーの間まで乗っていける。帰りは歩いて街へ', async ({ page }) => {
+test('機関車: 全員直すと大ボイラーの間まで乗っていける。帰りは歩いて機関車のそばへ', async ({ page }) => {
   await openWith(page, '?scene=Town&warpTo=loco', ALL);
   await rideLoco(page);
   await advanceUntil(page, (p) => !p.busy);
-  await walkOut(page, 'town');
+  await walkOut(page, 'station');
   await walkPath(page, 'spark');
   await tap(page, 'KeyX');
   await waitProbe(page, (p) => p.busy);

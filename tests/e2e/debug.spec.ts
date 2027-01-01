@@ -32,7 +32,7 @@ test('F2で開閉し、NPC・ボスへ何度でもワープできる', async ({ 
   await waitScene(page, 'Ending');
   await button(page, 'タイトル').click();
   await waitScene(page, 'Title');
-  for (const [name, area] of [['機関車', 'town'], ['時計塔', 'tower'], ['配電街', 'alley'], ['溶鉱炉', 'foundry'], ['大ボイラーの間', 'hall']]) {
+  for (const [name, area] of [['門前広場', 'gate'], ['汽車の広場', 'station'], ['機関車', 'station'], ['バルブ広場', 'plaza'], ['時計塔への廊下', 'wayTower'], ['時計塔', 'tower'], ['配電街への廊下', 'wayAlley'], ['配電街', 'alley'], ['溶鉱炉への廊下', 'wayFoundry'], ['溶鉱炉', 'foundry'], ['大ボイラーの間', 'hall']]) {
     await button(page, name).click();
     await page.waitForFunction((a) => window.__GAME__.scene === 'Town' && (window.__GAME__.probe as any).area === a, area);
   }

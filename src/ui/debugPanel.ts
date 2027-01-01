@@ -235,7 +235,7 @@ export function installDebugPanel(game: Phaser.Game): void {
   }
 
   const warpSection = (): Child[] => [
-    row(btn('タイトル', () => warp(SCENES.title)), btn('地下の小部屋', () => town('start')), btn('街の入口', () => town('gate')), btn('機関車', () => town('loco')), btn('時計塔', () => town('tower')), btn('配電街', () => town('alley')), btn('溶鉱炉', () => town('foundry')), btn('オープニング', () => warp(SCENES.town, { intro: true } satisfies TownData)), btn('エンディング', () => warp(SCENES.ending))),
+    row(btn('タイトル', () => warp(SCENES.title)), btn('地下の小部屋', () => town('start')), btn('門前広場', () => town('gate')), btn('汽車の広場', () => town('station')), btn('機関車', () => town('loco')), btn('バルブ広場', () => town('plaza')), btn('時計塔への廊下', () => town('wayTower')), btn('時計塔', () => town('tower')), btn('配電街への廊下', () => town('wayAlley')), btn('配電街', () => town('alley')), btn('溶鉱炉への廊下', () => town('wayFoundry')), btn('溶鉱炉', () => town('foundry')), btn('オープニング', () => warp(SCENES.town, { intro: true } satisfies TownData)), btn('エンディング', () => warp(SCENES.ending))),
     h('NPC（街で目の前へ ／ 問題へ直行）'),
     ...NPC_IDS.map((id) => el('div', { className: 'npc' },
       el('span', { textContent: NPCS[id].name }), btn('街', () => town(id)),

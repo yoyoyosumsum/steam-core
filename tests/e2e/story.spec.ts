@@ -1,9 +1,9 @@
 // はじめからの導線と、モジュール不足の足止め
 import { NPCS } from '../../src/data/npcs';
-import { walkTo } from './field';
+import { toLoco, walkTo } from './field';
 import { advanceUntil, challenge, expect, openWith, playStep, probe, save, SAVE_KEY, scene, solveNpc, tap, test, texts, waitProbe, waitReady, waitScene, walkOut, walkPath } from './helpers';
 
-test('はじめから→小部屋で目覚める→L字の通路の灯り番を直す→縦の通路→街の門番', async ({ page }) => {
+test('はじめから→小部屋で目覚める→L字の通路の灯り番を直す→縦の通路→門前広場の門番', async ({ page }) => {
   await openWith(page, '');
   await waitScene(page, 'Title');
   const title = await probe(page);
@@ -20,8 +20,7 @@ test('はじめから→小部屋で目覚める→L字の通路の灯り番を�
   expect((await probe(page)).repaired).toEqual(['lantern']);
   expect(await save(page)).toMatchObject({ area: 'bend', repairedNpcs: ['lantern'], unlockedCores: ['CORE_1', 'CORE_2'], seen: ['lantern', 'screen', 'solid', 'switch'] });
 
-  await walkOut(page, 'shaft');
-  await walkOut(page, 'town');
+  await walkOut(page, 'shaft', 'gate');
   await advanceUntil(page, (p) => !p.busy);
   await walkPath(page, 'boiler');
   await challenge(page);
@@ -30,7 +29,7 @@ test('はじめから→小部屋で目覚める→L字の通路の灯り番を�
 
 test('通路は来た道も戻れ、読み込み直しても同じ場所から続く', async ({ page }) => {
   await openWith(page, '?scene=Town&warpTo=gate', { seen: ['lantern', 'town'] });
-  for (const to of ['shaft', 'bend', 'cellar', 'bend', 'shaft']) await walkOut(page, to);
+  await walkOut(page, 'shaft', 'bend', 'cellar', 'bend', 'shaft');
   const before = await probe(page);
   await page.goto('./?scene=Town');
   await waitReady(page);
@@ -90,9 +89,10 @@ test('置き間違えると、やり直しかたを教わる。教わるのは�
 test('街が1枚だったころのセーブからでも、直した続きから遊べる', async ({ page }) => {
   await page.addInitScript(([k, raw]) => localStorage.setItem(k, raw), [SAVE_KEY, JSON.stringify({ version: 1, unlockedCores: ['CORE_1', 'CORE_2'], repairedNpcs: ['boiler'], bossCleared: false, introSeen: true, playerPos: { x: 733, y: 798 }, playMs: 5, retries: 1 })] as const);
   await openWith(page, '?scene=Town');
-  // そのころの立ち位置は、いまの街には無い。街の入口から、開いた門をくぐって先へ進める
-  await waitProbe(page, (p) => p.area === 'town' && p.gateOpen && !p.busy);
+  // そのころの立ち位置は、いまの街には無い。門をくぐった先の汽車の広場から、先へ進める
+  await waitProbe(page, (p) => p.area === 'station' && !p.busy);
   expect([...(await probe(page)).repaired].sort()).toEqual(['boiler', 'lantern']);
+  await walkOut(page, 'plaza');
   await walkTo(page, 31.5, 31);
 });
 
@@ -137,10 +137,10 @@ test('全員直すと大ボイラーの間でボスに挑め、導入会話を�
 test('まだ直していないNPCがいる間は、機関車が動かず、ボス戦に入れない', async ({ page }) => {
   await openWith(page, '?scene=Town&warpTo=loco', { repairedNpcs: ['lantern', 'boiler', 'valve', 'spark', 'clock'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] });
   await waitScene(page, 'Town');
-  await walkTo(page, 9, 34.4);
+  await toLoco(page);
   await tap(page, 'ArrowUp');
   const seen: string[] = [];
   for (let i = 0; i < 25; i++) { await tap(page, 'KeyX'); await page.waitForTimeout(120); seen.push(await texts(page, 'Town')); }
   expect(seen.join('\n')).toContain('釜');
-  expect(await probe(page)).toMatchObject({ scene: 'Town', area: 'town', choosing: false });
+  expect(await probe(page)).toMatchObject({ scene: 'Town', area: 'station', choosing: false });
 });

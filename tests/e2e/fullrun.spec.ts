@@ -29,7 +29,7 @@ async function defend(page: Page): Promise<void> {
 
 /** 相手の前まで行く道のりと、直したあとで次へ向かえるところまでの帰り道 */
 const TO: Partial<Record<NpcId, (page: Page) => Promise<void>>> = { valve: reachValve, furnace: reachFurnace, clock: reachClock, spark: reachSpark };
-const BACK: Partial<Record<NpcId, (page: Page) => Promise<void>>> = { furnace: (page) => walkOut(page, 'town'), clock: leaveClock, spark: leaveSpark };
+const BACK: Partial<Record<NpcId, (page: Page) => Promise<void>>> = { furnace: (page) => walkOut(page, 'wayFoundry', 'plaza'), clock: leaveClock, spark: leaveSpark };
 
 test('通しプレイ: タイトル→地下の通路→街の仕掛けを解いて6体を修理→機関車→ボス→エンディング→タイトル', async ({ page }) => {
   test.setTimeout(900_000);
@@ -42,7 +42,7 @@ test('通しプレイ: タイトル→地下の通路→街の仕掛けを解い
 
   // 後半3体は順不同でよいので、あえて定義順と逆に回る
   for (const id of ['lantern', 'boiler', 'valve', 'furnace', 'clock', 'spark'] as NpcId[]) {
-    if (id === 'boiler') { await walkOut(page, 'shaft'); await walkOut(page, 'town'); await advanceUntil(page, (p) => !p.busy); }
+    if (id === 'boiler') { await walkOut(page, 'shaft', 'gate'); await advanceUntil(page, (p) => !p.busy); }
     await waitProbe(page, (p) => p.scene === 'Town' && !p.busy);
     await (TO[id] ?? ((p: Page) => walkPath(p, id)))(page);
     await challenge(page);
@@ -54,6 +54,7 @@ test('通しプレイ: タイトル→地下の通路→街の仕掛けを解い
   }
   expect((await save(page)).unlockedCores).toEqual(['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4']);
 
+  await walkOut(page, 'station');
   await rideLoco(page);
   await advanceUntil(page, (p) => !p.busy);
   await walkPath(page, 'boss');

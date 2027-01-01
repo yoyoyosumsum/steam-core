@@ -143,7 +143,8 @@ const boiler: NpcDef = {
       [
         { who: 'boiler', text: '街の者は みな 止まってしまった。\n大ボイラーの 様子が おかしくなってからだ。', face: 1 },
         { who: 'boiler', text: 'だが あれが どこに あるのか\n門番の わしも 知らんのだ。', face: 1 },
-        { who: 'boiler', text: 'まずは 水路の むこうの ヴァルヴを たのむ。\n橋は 落ちたが 格子に 乗れば 飛べるはずだ。', face: 1 },
+        { who: 'boiler', text: 'まずは ヴァルヴを たのむ。\n機関車の 広場を ぬけた 先に おる。', face: 1 },
+        { who: 'boiler', text: '水路の 橋は 落ちたが\n格子に 乗れば 飛べるはずだ。', face: 1 },
       ],
       [{ who: 'boiler', text: 'うむ。 異常なし。\n……言えるように なったなあ。', face: 2 }],
     ],
@@ -195,7 +196,7 @@ const valve: NpcDef = {
       [
         { who: 'valve', text: '西の 時計塔に クロックじいさん。\n東の 配電街に おしゃべり スパーク。', face: 1 },
         { who: 'valve', text: '北の 溶鉱炉には ファーネスの オヤジ。\nみんな 止まったままなの。', face: 1 },
-        { who: 'valve', text: 'どこからでも お願いね！\n……スパークが 静かだと 落ちつかないのよ。', face: 2 },
+        { who: 'valve', text: 'どの道も 長いけど どこからでも お願いね！\n……スパークが 静かだと 落ちつかないのよ。', face: 2 },
       ],
       [{ who: 'valve', text: '右に三回 左に一回。\nこれが 気持ちいいのよ。', face: 2 }],
     ],
@@ -240,7 +241,7 @@ const spark: NpcDef = {
       { who: 'spark', text: 'バチバチバチィッ！！\nっしゃあ 復活ゥ！！', face: 2, shake: true },
       { who: 'spark', text: 'お前が 直したのか？ マジで？\nその ちっこい手で？', face: 1 },
       { who: 'spark', text: 'いいモン 見せてもらった！\n街灯は ぜんぶ オレに まかせろ！', face: 2 },
-      { who: 'spark', text: '帰り道は 歩道を 動かしといた。\n乗ってりゃ 勝手に 広場へ つくぜ。', face: 1 },
+      { who: 'spark', text: '帰り道は 歩道を 動かしといた。\n乗ってりゃ 勝手に 入口まで つくぜ。', face: 1 },
     ],
     after: [
       [

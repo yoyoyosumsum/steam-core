@@ -9,6 +9,8 @@ page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) console
 page.on('pageerror', (e) => console.log('[pageerror]', e.stack ?? e.message));
 await page.goto(`http://localhost:${opt.port ?? 5199}/?renderer=canvas`);
 await page.waitForFunction(() => window.__GAME__?.game?.textures?.exists('logo'), null, { timeout: 20000 });
+// 場所の一枚絵は、入るまで焼かれない。ここでまとめて焼く
+await page.evaluate(`import('/src/gfx/registry.ts').then(({ ALL_TEX, ensureTexture }) => { const s = window.__GAME__.game.scene.getScenes(true)[0]; Object.keys(ALL_TEX).forEach((k) => ensureTexture(s, k)); })`);
 const url = await page.evaluate(({ pat, scale, width, bg }) => {
   const g = window.__GAME__.game;
   const res = pat.split(',').map((s) => new RegExp(`^${s.replace(/\*/g, '.*')}$`));

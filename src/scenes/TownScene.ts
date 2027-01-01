@@ -8,7 +8,7 @@ import { AREAS, NPC_POS, resolveSpawn, talkSpot } from '../data/areas';
 import type { AreaDef, ExitDef } from '../data/areaTypes';
 import { FROZEN_LINES } from '../data/districtMaps';
 import { GEAR_WALLS, MAZES } from '../data/fields';
-import { BOSS_ASLEEP, BOSS_AWAKE, CELEBRATE, GUEST_LINES, HALL_LINES, LOCO_CHECK, LOCO_READY, STEAM_LINES, TOWN_FIRST_LINES } from '../data/townMap';
+import { BOSS_ASLEEP, BOSS_AWAKE, CELEBRATE, GUEST_LINES, HALL_LINES, LOCO_CHECK, LOCO_READY, OUTSIDE_LINES, STEAM_LINES } from '../data/townMap';
 import { SNORE_LINES } from '../data/tunnelMap';
 import { bus, setProbe } from '../systems/debug';
 import { input } from '../systems/input';
@@ -48,7 +48,7 @@ const nextTalk = (key: string, n: number): number => {
 
 /** 場所ごとの仕掛け */
 const gimmicksFor = (area: AreaDef, ctx: FieldCtx): Gimmick[] => {
-  if (area.id === 'town') return MAZES.map((m, i) => new MazeGimmick(ctx, m, `maze${i + 1}`));
+  if (area.id === 'plaza') return MAZES.map((m, i) => new MazeGimmick(ctx, m, `maze${i + 1}`));
   if (area.id === 'tower') return GEAR_WALLS.map((w, i) => new GearGimmick(ctx, w, i));
   if (area.id === 'alley') return [new WireGimmick(ctx)];
   if (area.id === 'foundry') return [new HearthGimmick(ctx)];
@@ -60,7 +60,7 @@ const passFields = (to: TownData['warpTo']): void => {
   if (to === 'furnace') state.data.field.foundry = 2;
 };
 
-/** 歩ける場所ぜんぶ（地下3か所・街の5か所）を受け持つ。場所を移るたびに作り直す */
+/** 歩ける場所ぜんぶ（地下・街・廊下）を受け持つ。場所を移るたびに作り直す */
 export class TownScene extends Phaser.Scene {
   private area!: AreaDef;
   private world!: TownWorld;
@@ -128,7 +128,7 @@ export class TownScene extends Phaser.Scene {
     if (data.intro && !data.warpTo) void this.run(async () => { await this.playIntro(); });
     else if (r?.type === 'npcCleared') void this.run(() => this.onCleared(r.npcId, r.retriesUsed));
     else if (r?.type === 'npcFailed') void this.run(() => this.onFailed(r.npcId));
-    else if (moved && this.area.id === 'town' && state.see('town')) void this.run(async () => { this.persist(); await this.say(TOWN_FIRST_LINES); });
+    else if (moved && this.area.id === 'gate' && state.see('town')) void this.run(async () => { this.persist(); await this.say(OUTSIDE_LINES); });
     else if (moved && this.area.id === 'hall' && state.see('hall')) void this.run(async () => { this.persist(); await this.say(HALL_LINES); });
     else if (!state.repairedCount && !data.result) this.hud.showGuide();
   }
@@ -242,7 +242,8 @@ export class TownScene extends Phaser.Scene {
     if (t.kind === 'steam') { audio.sfx('cursor'); return this.say(STEAM_LINES); }
     if (t.id === 'loco') return this.boardLoco();
     const e = this.area.examines.find((d) => d.id === t.id)!;
-    const set = e.later && state.repairedCount >= e.later.repaired ? e.later.lines : e.lines;
+    const { later } = e;
+    const set = later && (later.by ? state.isRepaired(later.by) : state.repairedCount >= (later.repaired ?? 0)) ? later.lines : e.lines;
     audio.sfx('cursor');
     await this.say(set[nextTalk(`${e.id}:${set === e.lines ? 0 : 1}`, set.length)]);
   }

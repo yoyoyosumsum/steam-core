@@ -5,19 +5,27 @@ import { districtPainter, island } from './town/district';
 import { fieldPainters, wheelSize } from './town/field';
 import { propPainters } from './town/props';
 import { tunnelPainter, tunnelProps, tunnelSize } from './town/tunnel';
+import { ramp, wayPainter } from './town/ways';
 import { ALLEY, FOUNDRY, HALL, TOWER } from '../data/districtMaps';
-import { TOWN } from '../data/townMap';
+import { GATE_YARD, PLAZA, STATION } from '../data/townMap';
+import { WAY_ALLEY, WAY_FOUNDRY, WAY_TOWER } from '../data/wayMaps';
 import { BEND, CELLAR, SHAFT } from '../data/tunnelMap';
 import type { AreaDef } from '../data/areaTypes';
 
 const t = (w: number, h: number, frames: number, note: string): TexDef => ({ w, h, frames, note });
 
-const ground = (a: AreaDef, note: string): TexDef => t(tunnelSize(a).w, tunnelSize(a).h, 1, note);
+const ground = (a: AreaDef, note: string): TexDef => ({ ...t(tunnelSize(a).w, tunnelSize(a).h, 1, note), late: true });
 const tunnel = (a: AreaDef): TexDef => ground(a, '地下の通路の一枚絵。tunnelMap.ts の地形から描く');
 
 /** 街と地下の通路専用のタイル・建物・小物。どれも足元中央を基準に置く */
 export const TOWN_TEX: Record<string, TexDef> = {
-  town_ground: ground(TOWN, '門の前とバルブ広場の一枚絵。townMap.ts の地形から描く'),
+  ground_gate: ground(GATE_YARD, '門前広場の一枚絵。townMap.ts の地形から描く'),
+  ground_station: ground(STATION, '汽車の広場の一枚絵'),
+  ground_plaza: ground(PLAZA, 'バルブ広場の一枚絵'),
+  ground_way_tower: ground(WAY_TOWER, '時計塔への廊下の一枚絵。wayMaps.ts の地形から描く'),
+  ground_way_alley: ground(WAY_ALLEY, '配電街への廊下の一枚絵'),
+  ground_way_foundry: ground(WAY_FOUNDRY, '溶鉱炉への廊下の一枚絵（とけたあと）'),
+  ground_way_foundry_cold: ground(WAY_FOUNDRY, '溶鉱炉への廊下の一枚絵（凍っているあいだ）'),
   ground_tower: ground(TOWER, '時計塔の一枚絵。districtMaps.ts の地形から描く'),
   ground_alley: ground(ALLEY, '配電街の一枚絵'),
   ground_foundry: ground(FOUNDRY, '溶鉱炉の一枚絵（とけたあと）'),
@@ -32,6 +40,8 @@ export const TOWN_TEX: Record<string, TexDef> = {
   town_house_a: t(128, 160, 2, '民家(緑屋根) 0=消灯 1=点灯'),
   town_house_b: t(128, 160, 2, '民家(赤屋根) 0=消灯 1=点灯'),
   town_house_c: t(128, 160, 2, 'せともの店 0=消灯 1=点灯'),
+  town_station: t(192, 160, 2, '汽車の広場の駅舎 0=消灯 1=点灯'),
+  town_fountain: t(160, 112, 5, '門前広場の噴水 0=涸れている 1..4=水がめぐる'),
   town_furnace: t(224, 192, 4, '溶鉱炉の建屋 0=消火 1..3=炎'),
   town_switch: t(160, 160, 4, '配電盤小屋 0=停電 1..3=通電'),
   town_monument: t(128, 144, 5, '広場の配管塔 0=停止 1..4=バルブ回転'),
@@ -57,6 +67,7 @@ export const TOWN_TEX: Record<string, TexDef> = {
   town_gear_m: t(64, 64, 4, '壁の中歯車'),
   town_bubble: t(24, 22, 2, '調べられる目印'),
   town_light: t(256, 256, 1, '灯りの丸'),
+  town_ramp: t(512, 16, 1, '廊下の灯りのグラデーション'),
   town_confetti: t(8, 8, 4, 'お祝いの紙ふぶき'),
   town_heat: t(32, 32, 2, '戦闘突入で飛ぶ熱源セル'),
   field_wheel_l: t(wheelSize(50, 9), wheelSize(50, 9), 1, '時計塔の大歯車'),
@@ -82,6 +93,8 @@ export const TOWN_TEX: Record<string, TexDef> = {
   field_scenery: t(384, 192, 1, '機関車の窓の外。横につなげて流す'),
 };
 export const townPainters: Record<string, Painter> = {
-  town_ground: districtPainter(TOWN), ground_tower: districtPainter(TOWER), ground_alley: districtPainter(ALLEY), ground_foundry: districtPainter(FOUNDRY), ground_foundry_cold: districtPainter(FOUNDRY, { cold: true }), ground_hall: districtPainter(HALL),
+  ground_gate: districtPainter(GATE_YARD), ground_station: districtPainter(STATION), ground_plaza: districtPainter(PLAZA),
+  ground_way_tower: wayPainter(WAY_TOWER), ground_way_alley: wayPainter(WAY_ALLEY), ground_way_foundry: wayPainter(WAY_FOUNDRY), ground_way_foundry_cold: wayPainter(WAY_FOUNDRY, { cold: true }), town_ramp: ramp,
+  ground_tower: districtPainter(TOWER), ground_alley: districtPainter(ALLEY), ground_foundry: districtPainter(FOUNDRY), ground_foundry_cold: districtPainter(FOUNDRY, { cold: true }), ground_hall: districtPainter(HALL),
   ...buildingPainters, ...propPainters, ...fieldPainters, field_island: island(3), field_island_w: island(4), tunnel_cellar: tunnelPainter(CELLAR), tunnel_bend: tunnelPainter(BEND), tunnel_shaft: tunnelPainter(SHAFT), ...tunnelProps,
 };

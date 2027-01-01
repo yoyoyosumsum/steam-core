@@ -10,6 +10,7 @@ import { CORES } from '../../src/data/cores';
 import { NEED_CORE_TEXT, NPCS, NPC_IDS } from '../../src/data/npcs';
 import * as districts from '../../src/data/districtMaps';
 import * as town from '../../src/data/townMap';
+import * as ways from '../../src/data/wayMaps';
 import * as tunnel from '../../src/data/tunnelMap';
 import { ACTIONS } from '../../src/systems/input';
 import type { DialogLine, Topic } from '../../src/types';
@@ -51,12 +52,12 @@ describe('教える順番', () => {
 
 describe('文面', () => {
   it('「チュートリアル」という言葉は、ゲームのどこにも出さない', () => {
-    const all = strings([NPCS, lessons, town, districts, tunnel, AREAS]);
+    const all = strings([NPCS, lessons, town, ways, districts, tunnel, AREAS]);
     expect(all.length).toBeGreaterThan(300);
     expect(all.filter((s) => /チュートリアル|tutorial/i.test(s))).toEqual([]);
   });
   it('「お題」「ツモ」は作る側の言葉。画面とセリフには出さない', () => {
-    expect(strings([NPCS, lessons, town, districts, tunnel, AREAS, BOSSES, CORES]).filter((s) => /お題|ツモ/.test(s))).toEqual([]);
+    expect(strings([NPCS, lessons, town, ways, districts, tunnel, AREAS, BOSSES, CORES]).filter((s) => /お題|ツモ/.test(s))).toEqual([]);
     // 画面のコードに直接書いた文字も、コメントを除いて調べる
     const files = import.meta.glob<string>('../../src/{scenes,ui,systems,data}/**/*.ts', { query: '?raw', import: 'default', eager: true });
     expect(Object.keys(files).length).toBeGreaterThan(30);
@@ -66,7 +67,7 @@ describe('文面', () => {
   it('積んでいく四角は「モジュール」。「コア」は機械に渡すもののほうだけ', () => {
     expect(Object.values(CORES).map((c) => c.name)).toEqual(['モジュール1', 'モジュール2', 'モジュール3', 'モジュール4']);
     expect(strings(CORES).filter((s) => /コア/.test(s))).toEqual([]);
-    expect(strings([NPCS, lessons, town, districts, tunnel, AREAS, BOSSES]).filter((s) => /コア ?[0-9０-９]|[熱点角]コア/.test(s))).toEqual([]);
+    expect(strings([NPCS, lessons, town, ways, districts, tunnel, AREAS, BOSSES]).filter((s) => /コア ?[0-9０-９]|[熱点角]コア/.test(s))).toEqual([]);
     expect(NEED_CORE_TEXT).toBe('まだモジュールが足りていないようだ');
   });
   it('灯り番は、本来の形のコアを新しく作って渡すことを、頼む前に話す', () => {

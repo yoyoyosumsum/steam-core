@@ -42,7 +42,7 @@ function chimney(p: PixelCanvas, x: number, y: number, h: number, c: BrickColors
   p.rect(x - 1, y, 10, 3, '#7f7670').rect(x - 1, y, 10, 1, '#a49a8c').box(x - 2, y - 1, 12, 5, O).rect(x + 1, y, 6, 1, O);
   shade(p, x + 6, y + 4, 2, h - 4, 0.3);
 }
-function window_(p: PixelCanvas, x: number, y: number, w: number, h: number, lit: boolean, arch = false): void {
+export function window_(p: PixelCanvas, x: number, y: number, w: number, h: number, lit: boolean, arch = false): void {
   p.rect(x - 1, y - 1, w + 2, h + 2, O).rect(x, y, w, h, PAL.wood1);
   p.rect(x + 1, y + 1, w - 2, h - 2, lit ? PAL.hot3 : '#2b3140');
   if (lit) p.rect(x + 1, y + 1, w - 2, h - 5, PAL.hot4).rect(x + 1, y + 1, w - 2, 1, '#fff3c4');
@@ -270,7 +270,58 @@ const gateArch: Painter = (p, f) => {
   for (const x of [9, 52]) p.ellipse(x, 10, 3, 3, O).ellipse(x, 10, 2, 2, f ? PAL.hot4 : '#4a4550').px(x - 1, 9, f ? PAL.white : PAL.iron2);
 };
 
+/** 駅舎。切符の窓口と、街灯代わりの丸い灯り。掲げた時計は、針が取れて文字盤だけ */
+const stationHouse: Painter = (p, f) => {
+  const lit = f > 0;
+  chimney(p, 76, 4, 22, RED);
+  brickRect(p, 5, 42, 86, 38, TAN, 21); wallEdge(p, 5, 44, 86, 36); base(p, 5, 86, 75);
+  roof(p, 3, 20, 90, 22, 8, { lo: '#3f5450', mid: '#4f6a63', hi: '#6d8a7c', line: '#2a3a39' });
+  // 真ん中の破風と、駅名の板
+  for (let i = 0; i < 16; i++) p.rect(48 - i - 1, 13 + i, 2 + i * 2, 1, i < 2 ? '#8fa894' : '#4f6a63').px(47 - i - 1, 13 + i, O).px(48 + i + 1, 13 + i, O);
+  p.rect(33, 29, 30, 14, O); brickRect(p, 34, 29, 28, 13, TAN, 22);
+  p.ellipse(48, 28, 7, 7, O).ellipse(48, 28, 6, 6, PAL.brass1).ellipse(47.5, 27.5, 5.4, 5.4, PAL.brass2).ellipse(48, 28, 4.4, 4.4, lit ? '#fff3c4' : '#b9ad8e');
+  for (let i = 0; i < 12; i++) p.px(Math.round(48 + Math.cos(i * 0.5236) * 3.6 - 0.5), Math.round(28 + Math.sin(i * 0.5236) * 3.6 - 0.5), O);
+  p.rect(28, 45, 40, 9, O).rect(29, 46, 38, 7, PAL.wood1).rect(29, 46, 38, 1, PAL.wood2).box(29, 46, 38, 7, PAL.brass1);
+  for (const [x, w] of [[33, 5], [40, 3], [45, 6], [53, 4], [59, 4]] as const) p.rect(x, 49, w, 2, PAL.brass3);
+  // 窓口。カーテンがしまっている
+  p.rect(33, 58, 30, 15, O).rect(34, 59, 28, 13, lit ? PAL.hot3 : '#2b3140');
+  for (let i = 0; i < 28; i++) p.rect(34 + i, 59, 1, 11, i % 4 === 0 ? '#5e2a30' : i % 4 === 1 ? '#a8505a' : '#8a3d47');
+  if (lit) p.rect(47, 59, 2, 11, PAL.hot4);
+  p.rect(31, 71, 34, 4, PAL.wood1).rect(31, 71, 34, 1, PAL.wood2).box(30, 70, 36, 6, O);
+  window_(p, 11, 56, 14, 14, lit, true); window_(p, 71, 56, 14, 14, lit, true);
+  // 軒先の丸い灯り
+  for (const x of [28, 67]) p.rect(x - 1, 55, 2, 3, PAL.iron1).ellipse(x, 60, 3, 3, O).ellipse(x, 60, 2, 2, lit ? PAL.hot4 : '#4a4550').px(x - 1, 59, lit ? PAL.white : PAL.iron2);
+  pipeV(p, 91, 44, 35, COPPER, 4); flange(p, 90, 60, 6, 4, COPPER);
+};
+/** 門前広場の噴水 0=涸れている 1..4=水がめぐる */
+const fountain: Painter = (p, f) => {
+  const on = f > 0;
+  const W0 = ['#2f5a66', '#4f8a99', '#8fc6d2', '#d9f3f6'];
+  // 外の池
+  p.ellipse(40, 41, 38, 14, O).ellipse(40, 41, 37, 13, '#5d5557').ellipse(40, 38, 37, 13, '#a49a8c').ellipse(40, 38.5, 33, 10.5, '#6b605a').ellipse(40, 39.5, 32, 10, on ? W0[0] : '#4b4143');
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; p.rect(Math.round(40 + Math.cos(a) * 35), Math.round(38 + Math.sin(a) * 11.8), 1, 2, '#7f7670'); }
+  for (let x = 4; x < 76; x += 8) p.rect(x, 41 + Math.round(Math.sqrt(Math.max(0, 1 - ((x - 40) / 37) ** 2)) * 12), 1, 3, '#443d42');
+  if (on) {
+    p.ellipse(40, 39, 30, 8.6, W0[1]);
+    for (let i = 0; i < 15; i++) { const a = h2(i, 1, 90) * 6.28; const r = 0.35 + h2(i, 2, 90) * 0.55; p.rect(Math.round(40 + Math.cos(a) * 29 * r + ((f + i) % 4) * 2 - 3), Math.round(39 + Math.sin(a) * 8 * r), 3 + (i % 3), 1, i % 2 ? W0[2] : W0[3]); }
+  } else {
+    // ひびと落ち葉とコイン
+    p.line(22, 38, 30, 42, '#352f35').line(30, 42, 36, 41, '#352f35').line(52, 36, 58, 41, '#352f35');
+    for (const [x, y, c] of [[18, 40, '#8d5a3c'], [27, 45, '#a3762c'], [49, 45, '#8d5a3c'], [60, 39, '#94664a'], [56, 44, '#a3762c']] as const) p.rect(x, y, 3, 2, c).px(x + 1, y - 1, c);
+    for (const [x, y] of [[33, 46], [45, 43], [63, 42]] as const) p.rect(x, y, 2, 1, PAL.brass3);
+  }
+  // 柱と、上の皿
+  p.rect(35, 18, 10, 22, O).rect(36, 18, 8, 21, '#94887d').rect(36, 18, 2, 21, '#b3a696').rect(42, 18, 2, 21, '#6b605a').rect(33, 36, 14, 5, O).rect(34, 37, 12, 3, '#a49a8c');
+  p.ellipse(40, 18, 17, 6, O).ellipse(40, 18, 16, 5, '#7f7670').ellipse(40, 16, 16, 5, '#b3a696').ellipse(40, 16, 13.5, 3.6, on ? W0[1] : '#5d5557');
+  // てっぺんの歯車の飾り
+  p.rect(38, 8, 4, 8, O).rect(39, 8, 2, 8, PAL.brass1); gear(p, 40, 6, 4, 8, 0, GEAR);
+  if (!on) return;
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const x = 40 + s * (2 + i * 1.5); p.px(Math.round(x), Math.round(3 + (i * i) / 6), (i + f) % 3 ? W0[2] : W0[3]); }
+  for (let i = 0; i < 9; i++) { const x = 25 + i * 3.75; const k = Math.sqrt(1 - ((x - 40) / 17) ** 2); const y0 = Math.round(17 + k * 4); const y1 = Math.round(34 + k * 7); for (let y = y0; y < y1; y++) if ((y + f * 2 + i) % 5 !== 0) p.px(Math.round(x), y, (y + f + i) % 3 ? W0[2] : W0[3]); p.rect(Math.round(x) - 1, y1, 3, 1, W0[3]); }
+};
+
 export const buildingPainters: Record<string, Painter> = {
+  town_station: stationHouse, town_fountain: fountain,
   town_house_a: houseA, town_house_b: houseB, town_house_c: houseC,
   town_furnace: furnace, town_switch: switchHut, town_monument: monument,
   town_gate: gateDoor, town_gate_arch: gateArch,

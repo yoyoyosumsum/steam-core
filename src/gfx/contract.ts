@@ -8,7 +8,8 @@ import { CORE_IDS } from '../data/cores';
  * 差し替え方法: `src/assets/sprites/<キー>.png` を置くだけ（同じサイズ・同じフレーム並び）。
  * 街専用のタイルと小物は gfx/townTextures.ts にある。
  */
-export interface TexDef { w: number; h: number; frames: number; note: string }
+/** late=大きな一枚絵。起動のときではなく、その場所へ入るときに描く（ensureTexture） */
+export interface TexDef { w: number; h: number; frames: number; note: string; late?: boolean }
 const t = (w: number, h: number, frames: number, note: string): TexDef => ({ w, h, frames, note });
 
 export const TEX: Record<string, TexDef> = {

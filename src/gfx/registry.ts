@@ -20,9 +20,14 @@ export function preloadOverrides(scene: Phaser.Scene): void {
   }
 }
 
-/** まだ無いテクスチャをすべてその場で描く（BootScene.create から） */
+/** まだ無いテクスチャをすべてその場で描く（BootScene.create から）。場所の一枚絵は、入るときに描く */
 export function buildTextures(scene: Phaser.Scene): void {
-  for (const [key, d] of Object.entries(ALL_TEX)) if (!scene.textures.exists(key)) bake(scene, key, d, painters[key]);
+  for (const [key, d] of Object.entries(ALL_TEX)) if (!d.late) ensureTexture(scene, key);
+}
+/** まだ無ければ、いま描く。描いた絵は残るので、2度目からはすぐ使える */
+export function ensureTexture(scene: Phaser.Scene, key: string): string {
+  if (!scene.textures.exists(key)) bake(scene, key, ALL_TEX[key], painters[key]);
+  return key;
 }
 
 export function bake(scene: Phaser.Scene, key: string, d: TexDef, paint?: Painter): void {

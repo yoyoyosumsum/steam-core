@@ -12,8 +12,12 @@ export type Shape = readonly [readonly ['R' | 'B', 'R' | 'B'], readonly ['R' | '
 export type CoreId = 'CORE_1' | 'CORE_2' | 'CORE_3' | 'CORE_4';
 export type NpcId = 'lantern' | 'boiler' | 'valve' | 'spark' | 'clock' | 'furnace';
 export type BossId = 'giant';
-/** 歩ける場所。cellar=小部屋と横の通路 / bend=L字の通路 / shaft=縦の通路 / town=門の前とバルブ広場 / tower=時計塔 / alley=配電街 / foundry=溶鉱炉 / hall=大ボイラーの間 */
-export type AreaId = 'cellar' | 'bend' | 'shaft' | 'town' | 'tower' | 'alley' | 'foundry' | 'hall';
+/**
+ * 歩ける場所。地下: cellar=小部屋と横の通路 / bend=L字の通路 / shaft=縦の通路
+ * 街: gate=門前広場 / station=汽車の広場 / plaza=バルブ広場 / tower=時計塔 / alley=配電街 / foundry=溶鉱炉 / hall=大ボイラーの間
+ * 廊下: wayTower・wayAlley・wayFoundry=バルブ広場から、それぞれの地区への道
+ */
+export type AreaId = 'cellar' | 'bend' | 'shaft' | 'gate' | 'station' | 'plaza' | 'wayTower' | 'wayAlley' | 'wayFoundry' | 'tower' | 'alley' | 'foundry' | 'hall';
 export type Dir = 'down' | 'left' | 'right' | 'up';
 /** はじめての修理で教えること。screen=画面と操作 / solid=ツモは崩れない / switch=ツモの切替 / retry=やり直し */
 export type Topic = 'screen' | 'solid' | 'switch' | 'retry';

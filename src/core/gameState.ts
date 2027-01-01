@@ -4,11 +4,11 @@ import { CORE_IDS, INITIAL_CORES } from '../data/cores';
 import { NPC_IDS, NPCS } from '../data/npcs';
 import type { Done } from '../data/areaTypes';
 
-const AREAS: readonly AreaId[] = ['cellar', 'bend', 'shaft', 'town', 'tower', 'alley', 'foundry', 'hall'];
+const AREAS: readonly AreaId[] = ['cellar', 'bend', 'shaft', 'gate', 'station', 'plaza', 'wayTower', 'wayAlley', 'wayFoundry', 'tower', 'alley', 'foundry', 'hall'];
 /** 街にいる相手（地下の灯り番のほか） */
 const TOWNSFOLK: readonly NpcId[] = NPC_IDS.filter((id) => id !== 'lantern');
 const TOPICS: readonly Topic[] = ['screen', 'solid', 'switch', 'retry'];
-/** いちどだけ起きること。Topic は教わったこと、lantern=灯り番を起こした snore=いびきに気づいた town=街に出た hall=大ボイラーの間に着いた */
+/** いちどだけ起きること。Topic は教わったこと、lantern=灯り番を起こした snore=いびきに気づいた town=坑道を出た hall=大ボイラーの間に着いた */
 export type SeenKey = Topic | 'lantern' | 'snore' | 'town' | 'hall';
 const SEEN: readonly SeenKey[] = [...TOPICS, 'lantern', 'snore', 'town', 'hall'];
 
@@ -34,9 +34,15 @@ const fresh = (): SaveData => ({
   version: 1, unlockedCores: [...INITIAL_CORES], repairedNpcs: [], bossCleared: false, introSeen: false, seen: [], area: 'cellar', playerPos: null, field: { tower: 0, foundry: 0 }, playMs: 0, retries: 0,
 });
 
-/** 街が1枚だったころ（field が無いセーブ）の門の前は、いまの地図では8タイル南。それより北にいたなら、街の入口から歩きはじめる */
-const OLD_GATE_Y = 31 * 32;
-const moveTown = (d: SaveData): SaveData => (d.area === 'town' && d.playerPos ? { ...d, playerPos: d.playerPos.y > OLD_GATE_Y ? { x: d.playerPos.x, y: d.playerPos.y + 8 * 32 } : null } : d);
+/**
+ * 門の前から広場までが1枚の「街」だったころの居場所を、いまの場所に直す。門より手前なら門前広場、奥なら汽車の広場の、それぞれ入口から。
+ * districts=時計塔などが別の場所に分かれたあとのセーブ（field がある）。そのころの水路から北は、いまのバルブ広場と同じ座標。
+ */
+function fromOldTown(pos: SaveData['playerPos'], districts: boolean): Pick<SaveData, 'area' | 'playerPos'> {
+  const y = pos ? pos.y / 32 : Infinity;
+  if (y > (districts ? 39 : 31)) return { area: 'gate', playerPos: null };
+  return districts && y < 28 ? { area: 'plaza', playerPos: pos } : { area: 'station', playerPos: null };
+}
 
 const coresFrom = (npc: NpcDef): CoreId[] => [...npc.questions.map((q) => q.unlockAfter), npc.rewardCore].filter((c): c is CoreId => !!c);
 
@@ -48,7 +54,7 @@ function migrate(d: SaveData): SaveData {
   const repairedNpcs = NPC_IDS.filter((id) => d.repairedNpcs.includes(id) || (id === 'lantern' && d.repairedNpcs.includes('boiler')));
   const earned = repairedNpcs.flatMap((id) => coresFrom(NPCS[id]));
   if (!d.introSeen && !d.playerPos && !repairedNpcs.length) return d;
-  return { ...d, area: 'town', repairedNpcs, seen: repairedNpcs.length ? [...SEEN] : ['town'], unlockedCores: CORE_IDS.filter((c) => d.unlockedCores.includes(c) || earned.includes(c)) };
+  return { ...d, ...fromOldTown(d.playerPos, false), repairedNpcs, seen: repairedNpcs.length ? [...SEEN] : ['town'], unlockedCores: CORE_IDS.filter((c) => d.unlockedCores.includes(c) || earned.includes(c)) };
 }
 
 /** 壊れた・古いセーブでもゲームが落ちないよう、知っている値だけを拾い直す */
@@ -72,8 +78,8 @@ function sanitize(raw: unknown): SaveData | null {
     playMs: num(d.playMs),
     retries: num(d.retries),
   };
-  const known = d.area === undefined ? migrate(data) : data;
-  return field ? known : moveTown(known);
+  if (d.area === undefined) return migrate(data);
+  return d.area === 'town' ? { ...data, ...fromOldTown(data.playerPos, !!field) } : data;
 }
 
 export class GameState {

@@ -4,7 +4,7 @@ import type { AreaDef } from './areaTypes';
 /**
  * 街の下をとおる「旧配管坑道」。主人公はここの小部屋に落ちてくる。
  *   小部屋 ─ 横の通路 ─┐L字の通路（カンテラの詰所）
- *                     └→ 上へ: 縦の通路 → 街の門の前
+ *                     └→ 上へ: 縦の通路 → 門前広場
  * 記号は townMap.ts と同じ。S は階段。
  */
 const n = (text: string): DialogLine => ({ who: 'narr', text });
@@ -179,7 +179,7 @@ export const SHAFT: AreaDef = {
     { id: 'shaft_crates', at: { x: 4.2, y: 9.7, w: 2, h: 1 }, lines: [[n('＊ 『街ゆき』の 荷物だ。\n　 ほこりが 三年ぶん つもっている。')]] },
   ],
   exits: [
-    { id: 'town', at: { x: 8, y: -0.1, w: 4, h: 0.8 }, dir: 'up', to: 'town', entry: 'bottom' },
+    { id: 'gate', at: { x: 8, y: -0.1, w: 4, h: 0.8 }, dir: 'up', to: 'gate', entry: 'bottom' },
     { id: 'bend', at: { x: 8, y: 19.4, w: 4, h: 0.7 }, dir: 'down', to: 'bend', entry: 'top' },
   ],
   entries: {

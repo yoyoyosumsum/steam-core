@@ -63,7 +63,7 @@ export class Hero {
     this.sprite.anims.timeScale = rate;
     const moved = Math.hypot(this.x - ox, this.y - oy);
     this.stepAcc += moved;
-    if (this.stepAcc > 34) { this.stepAcc = 0; audio.sfx('step', { pitch: 0.92 + Math.random() * 0.16, volume: 0.5 }); }
+    if (this.stepAcc > 34) { this.stepAcc = 0; audio.sfx('step', { pitch: (0.92 + Math.random() * 0.16) * this.world.footing(this.x, this.y), volume: 0.5 }); }
     this.sync();
   }
 

@@ -55,19 +55,23 @@ test('Shiftを押しながら歩くと、1.5倍の速さで走る', async ({ pag
   expect(again / walk).toBeLessThan(1.1);
 });
 
-const MOVES: [string, string[], Seed][] = [
-  ['地下の通路から街へ', ['shaft', 'town'], { area: 'bend', playerPos: { x: 416, y: 60 }, seen: ['lantern', 'snore', 'town'] }],
-  ['街から溶鉱炉へ', ['foundry'], { area: 'town', playerPos: { x: 640, y: 150 }, seen: ['town'], repairedNpcs: ['lantern', 'boiler', 'valve'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] }],
+const OPEN: Seed = { seen: ['town'], repairedNpcs: ['lantern', 'boiler', 'valve'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] };
+const MOVES: [string, string, string[], Seed][] = [
+  ['地下の通路から門前広場へ', 'ArrowUp', ['shaft', 'gate'], { area: 'bend', playerPos: { x: 416, y: 60 }, seen: ['lantern', 'snore', 'town'] }],
+  ['門をくぐって汽車の広場へ', 'ArrowUp', ['station'], { ...OPEN, area: 'gate', playerPos: { x: 992, y: 150 } }],
+  ['汽車の広場からバルブ広場へ', 'ArrowUp', ['plaza'], { ...OPEN, area: 'station', playerPos: { x: 640, y: 150 } }],
+  ['バルブ広場から溶鉱炉への廊下へ', 'ArrowUp', ['wayFoundry'], { ...OPEN, area: 'plaza', playerPos: { x: 640, y: 150 } }],
+  ['廊下から時計塔へ', 'ArrowLeft', ['tower'], { ...OPEN, area: 'wayTower', playerPos: { x: 150, y: 230 } }],
 ];
-for (const [name, route, seed] of MOVES) test(`場所を移るとき、暗転は一度だけ。途中で明るく戻らない（${name}）`, async ({ page }) => {
+for (const [name, key, route, seed] of MOVES) test(`場所を移るとき、暗転は一度だけ。途中で明るく戻らない（${name}）`, async ({ page }) => {
   await openWith(page, '?scene=Town', seed);
   await page.waitForTimeout(500);
   await watchLight(page);
   await page.keyboard.down('ShiftLeft');
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down(key);
   for (const to of route) await page.waitForFunction((t) => (window.__GAME__.probe as any).area === t && window.__GAME__.ready, to, { timeout: 15_000 });
   await page.waitForTimeout(500);
-  await page.keyboard.up('ArrowUp');
+  await page.keyboard.up(key);
   await page.keyboard.up('ShiftLeft');
   const log = await light(page);
   for (const to of route) {

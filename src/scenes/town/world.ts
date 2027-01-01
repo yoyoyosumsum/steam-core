@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { TILE } from '../../config';
 import { NPC_IDS, NPCS } from '../../data/npcs';
 import { NPC_POS } from '../../data/areas';
-import { patchedRows, SOLID_TILES, type AreaDef, type Done, type PropDef, type TilePos, type TileRect } from '../../data/areaTypes';
+import { driftAt, patchedRows, SOLID_TILES, type AmbientDef, type AreaDef, type Done, type PropDef, type TilePos, type TileRect } from '../../data/areaTypes';
 import { GATE, GUESTS } from '../../data/townMap';
-import { ALL_TEX } from '../../gfx/registry';
+import { ALL_TEX, ensureTexture } from '../../gfx/registry';
 import { state } from '../../core/gameState';
 import { audio } from '../../audio/index';
 import { text } from '../../ui/text';
@@ -21,19 +21,27 @@ const LS = 2;
 type Solid = Rect & { until?: Done };
 export const toPx = (r: TileRect): Rect => ({ x: r.x * TILE, y: r.y * TILE, w: r.w * TILE, h: r.h * TILE });
 interface LiveProp { def: PropDef; img: Phaser.GameObjects.Image; frames: number; t: number; f: number }
-interface LiveLight { x: number; y: number; img: Phaser.GameObjects.Image; zone?: NpcId; r: number; seed: number }
+interface LiveLight { x: number; y: number; img: Phaser.GameObjects.Image; zone?: NpcId; flicker?: NpcId; r: number; seed: number }
 
 const lerpColor = (a: number, b: number, t: number): number => {
   const c = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * t);
   return (c(16) << 16) | (c(8) << 8) | c(0);
 };
 
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+/** 切れかけの街灯。ときどき ふっと消えて、また灯る。x が同じなら、灯りと街灯の絵がそろう */
+const flickers = (now: number, x: number): boolean => Math.sin(now / 73 + x) + Math.sin(now / 410 + x * 2) + Math.sin(now / 1130 + x * 3) > -0.5;
+/** 廊下の曲。欠けたオルゴールと遠い風だけが残る数 */
+const HUSHED = 1;
+/** 霜のおりた物の色 */
+const ICY = 0xa9d4f4;
+
 type Gate = { door: Phaser.GameObjects.Image; arch: Phaser.GameObjects.Image };
 
 /** 起きているカンテラの頭の灯り。直って通路の灯りがつくまでは、ここだけが明るい */
 const HEAD = { up: 56, r: 118, color: 0xffb868 } as const;
 
-/** 1つの場所（街・地下の通路）の見た目と当たり判定。直したNPCの数に応じて灯り・歯車・蒸気・水路が動き出す */
+/** 1つの場所（街・廊下・地下の通路）の見た目と当たり判定。直したNPCの数に応じて灯り・歯車・蒸気・水路が動き出す */
 export class TownWorld {
   readonly w: number;
   readonly h: number;
@@ -63,6 +71,7 @@ export class TownWorld {
   private lights: LiveLight[] = [];
   private waters: Phaser.GameObjects.TileSprite[] = [];
   private lightMap: Phaser.GameObjects.RenderTexture;
+  private lightBase: Phaser.GameObjects.Image;
   /** WebGLが無い環境用。灯りの計算をあきらめて、全体を暗くするだけの板 */
   private flatShade: Phaser.GameObjects.Rectangle | null = null;
   /** 0..1。区画ごとの点灯ぐあい */
@@ -72,6 +81,9 @@ export class TownWorld {
   /** 主人公のまわりの、ほのかな灯り */
   heroLight: Phaser.GameObjects.Image;
   private bossLight: Phaser.GameObjects.Image;
+  /** 廊下の奥ほど濃くなる、灯りの色の重ね */
+  private ramp: Phaser.GameObjects.Image | null = null;
+  private chillAcc = { breath: 0, snow: 0 };
   private ventAcc: number[];
   /** 居眠り中の相手。頭の上に寝息が出る */
   private dozing: NpcId | null = null;
@@ -86,11 +98,11 @@ export class TownWorld {
     this.w = area.rows[0].length * TILE;
     this.h = area.rows.length * TILE;
     this.ventAcc = area.vents.map((_, i) => i * 317);
-    scene.add.image(0, 0, area.ground).setOrigin(0, 0).setDepth(0);
+    scene.add.image(0, 0, ensureTexture(scene, area.before && !state.done(area.before.until) ? area.before.ground : area.ground)).setOrigin(0, 0).setDepth(0);
     this.zoneOn = Object.fromEntries(NPC_IDS.map((id) => [id, 0])) as Record<NpcId, number>;
     this.buildWater();
     for (const id of area.npcs) if (!gathered || !GUESTS.some((g) => g.id === id)) this.spots[id] = NPC_POS[id];
-    if (gathered && area.id === 'town') for (const { id, x, y } of GUESTS) this.spots[id] = { x, y };
+    if (gathered && area.id === 'station') for (const { id, x, y } of GUESTS) this.spots[id] = { x, y };
     this.buildProps();
     this.buildSteady();
     for (const id of this.crew) {
@@ -98,7 +110,7 @@ export class TownWorld {
       this.npcs[id] = scene.add.sprite(x * TILE, y * TILE, `npc_${id}`, 0).setOrigin(0.5, 1).setDepth(DEPTH.actor + y * TILE);
       this.solids.push({ x: x * TILE - 22, y: y * TILE - 15, w: 44, h: 16 });
     }
-    if (area.id === 'town') this.gate = this.buildGate('town_gate', GATE);
+    if (area.id === 'gate') this.gate = this.buildGate('town_gate', GATE);
     if (area.id === 'hall') {
       const b = NPC_POS.boss;
       this.boss = scene.add.image(b.x * TILE, b.y * TILE, 'boss_town', 0).setOrigin(0.5, 1).setDepth(DEPTH.actor + b.y * TILE);
@@ -106,9 +118,14 @@ export class TownWorld {
     }
 
     const mk = (color: number) => scene.make.image({ key: 'town_light', add: false }, false).setBlendMode(Phaser.BlendModes.ADD).setTint(color);
-    this.lights = area.lights.map((l, i) => ({ x: l.x * TILE, y: l.y * TILE, img: mk(l.color), zone: l.zone, r: l.r, seed: i * 1.7 }));
+    this.lights = area.lights.map((l, i) => ({ x: l.x * TILE, y: l.y * TILE, img: mk(l.color), zone: l.zone, flicker: l.flicker, r: l.r, seed: i * 1.7 }));
     this.heroLight = mk(0xffd9a0);
     this.bossLight = mk(0xff4020);
+    if (area.drift) {
+      const { axis, from, to } = area.drift;
+      // 絵は左から右へ濃くなる。右から左、下から上の廊下では向きを変える
+      this.ramp = scene.make.image({ key: 'town_ramp', add: false }, false).setAngle(axis === 'x' ? (to > from ? 0 : 180) : to > from ? 90 : -90);
+    }
     const sleeper = area.npcs.find((id) => NPCS[id].dialogue.wake);
     if (sleeper) {
       const x = NPC_POS[sleeper].x * TILE;
@@ -116,6 +133,7 @@ export class TownWorld {
       const halo = scene.add.image(x, y, 'fx_glow').setTint(HEAD.color).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.light + 1).setAlpha(0);
       this.head = { x, y, level: 0, img: mk(HEAD.color), halo };
     }
+    this.lightBase = scene.make.image({ key: '__WHITE', add: false }, false).setOrigin(0, 0);
     this.lightMap = scene.add.renderTexture(-LM, -LM, (scene.scale.width + LM * 2) / LS, (scene.scale.height + LM * 2) / LS).setScale(LS).setOrigin(0, 0).setScrollFactor(0)
       .setDepth(DEPTH.light).setBlendMode(Phaser.BlendModes.MULTIPLY);
     if (scene.game.renderer.type === Phaser.CANVAS) {
@@ -137,8 +155,10 @@ export class TownWorld {
     this.repatch();
     this.boss?.setFrame(awake ? 1 : 0);
     this.applyZones();
-    audio.setTownLayers(state.repairedCount);
+    this.score();
   }
+  /** 曲の楽器の数。直した数だけ増えるが、静かな廊下では、その先の相手を直すまで減らす */
+  private score(): void { audio.setTownLayers(this.area.hush && !state.isRepaired(this.area.hush) ? Math.min(HUSHED, state.repairedCount) : state.repairedCount); }
 
   /** 灯りの土台の明るさ 0..1。地下は灯り番しだい、街は直した数しだい */
   private brightness(): number {
@@ -154,8 +174,12 @@ export class TownWorld {
     this.rows = patchedRows(this.area, (d) => state.done(d));
     for (const f of this.fading) f.objs.forEach((o) => o.setVisible(!state.done(f.until)));
     this.bridges.forEach((b) => b.setFrame(state.done('valve') ? 1 : 0));
-    const cold = this.area.id === 'foundry' && !state.done('ice2');
-    for (const s of [this.npcs.furnace, ...this.props.filter((p) => p.def.zone === 'furnace').map((p) => p.img)]) if (s && this.area.id === 'foundry') { if (cold) s.setTint(0xa9d4f4); else s.clearTint(); }
+    const { chill, drift } = this.area;
+    if (!chill) return;
+    // 寒いあいだは、置き物にも霜がおりる。廊下では奥ほど白い
+    const k = state.done(chill.until) ? 0 : 1;
+    for (const { def, img } of this.props) if (drift || def.zone === 'furnace') img.setTint(lerpColor(0xffffff, ICY, k * (drift ? driftAt(drift, def.x, def.y) : 1)));
+    this.npcs.furnace?.setTint(k ? ICY : 0xffffff);
   }
 
   setNpc(id: NpcId, alive: boolean): void {
@@ -198,7 +222,7 @@ export class TownWorld {
     this.applyZones();
     // 橋だけは、このあと落ちてくるところを見せる
     if (id !== 'valve') this.repatch();
-    audio.setTownLayers(state.repairedCount);
+    this.score();
   }
 
   /** 2本の橋が、上から順に落ちてくる */
@@ -261,6 +285,7 @@ export class TownWorld {
     const cam = this.scene.cameras.main;
     const now = this.scene.time.now;
     for (const p of this.props) {
+      if (p.def.flicker && !this.lit(p.def.flicker)) p.img.setFrame(flickers(now, p.def.x) ? 1 : 0);
       if (!p.def.spin || !this.lit(p.def.zone) || p.frames < 2) continue;
       p.t += dt * Math.abs(p.def.spin);
       if (p.t < 1000) continue;
@@ -295,11 +320,40 @@ export class TownWorld {
         for (let k = 0; k < 2; k++) this.puff(r.x + Math.random() * r.w, r.y + Math.random() * r.h + 12, { rise: 34, ms: 700, scale: 2, alpha: 0.9 });
       }
     }
+    this.chill(dt, heroX, heroY);
     this.snore(dt);
     this.drawLights(now, cam, heroX, heroY);
   }
 
   private lit(zone?: NpcId): boolean { return !zone || this.zoneOn[zone] >= 1; }
+
+  /** 廊下のどこまで来たか。廊下でなければ 0 */
+  drift(x: number, y: number): number { return this.area.drift ? driftAt(this.area.drift, x / TILE, y / TILE) : 0; }
+  /** 足音の高さ。鉄板の床では高く響き、雪の上ではこもる */
+  footing(x: number, y: number): number {
+    const { drift, step, chill } = this.area;
+    return !drift ? step ?? 1 : chill && state.done(chill.until) ? 1 : mix(1, step ?? 1, this.drift(x, y));
+  }
+  /** 寒いところでは息が白い。廊下では、奥へ行くほど粉雪も舞う */
+  private chill(dt: number, x: number, y: number): void {
+    const { chill, drift } = this.area;
+    if (!chill || state.done(chill.until)) return;
+    const { within: w } = chill;
+    const k = drift ? this.drift(x, y) : !w || (x > w.x * TILE && x < (w.x + w.w) * TILE && y > w.y * TILE && y < (w.y + w.h) * TILE) ? 1 : 0;
+    const { chillAcc: acc } = this;
+    acc.breath += dt;
+    if (k > 0.25 && acc.breath > 2100) { acc.breath = 0; this.puff(x, y - 24, { rise: 12, ms: 900, dx: 12, alpha: 0.25 + 0.4 * k }); }
+    if (!drift) return;
+    acc.snow += dt * k;
+    if (acc.snow < 130) return;
+    acc.snow = 0;
+    const v = this.scene.cameras.main.worldView;
+    const sx = v.x + Math.random() * v.width; const sy = v.y - 8 + Math.random() * v.height * 0.6;
+    const f = this.scene.add.rectangle(Math.round(sx), Math.round(sy), 2, 2, 0xf2faff).setDepth(DEPTH.over - 2).setAlpha(0);
+    if (Math.random() < 0.25) f.setSize(4, 4);
+    const p = { t: 0 };
+    this.scene.tweens.add({ targets: p, t: 1, duration: 3600 + Math.random() * 1800, onUpdate: () => f.setPosition(Math.round(sx + Math.sin(p.t * 7 + sx) * 12 - p.t * 26), Math.round(sy + p.t * 190)).setAlpha(Math.min(1, p.t * 6, (1 - p.t) * 4) * 0.85), onComplete: () => f.destroy() });
+  }
 
   /** 頭の上へ、大きくなりながら昇る寝息 */
   private snore(dt: number): void {
@@ -317,30 +371,43 @@ export class TownWorld {
 
   private drawLights(now: number, cam: Phaser.Cameras.Scene2D.Camera, hx: number, hy: number): void {
     const { alarm, peace } = this.mood;
-    const { off, on, by } = this.area.ambient;
-    const v = by ? this.zoneOn[by] : this.mood.v;
+    const { drift } = this.area;
+    /** 灯りの土台の色と、街灯の強さ。街では、昼に近づくほど灯りは控えめに */
+    const tone = ({ off, on, by }: AmbientDef) => {
+      const v = by ? this.zoneOn[by] : this.mood.v;
+      const c = lerpColor(off, on, v);
+      return { v, c: peace ? lerpColor(c, 0xfff6e8, peace) : c, k: by ? 0.72 : 0.78 - 0.38 * v };
+    };
+    const near = tone(this.area.ambient);
+    const far = drift ? tone(drift.ambient) : near;
+    const here = this.drift(hx, hy);
+    const v = mix(near.v, far.v, here);
     const glow = this.head ? this.head.level * (0.95 + 0.05 * Math.sin(now / 130)) : 0;
     this.head?.halo.setAlpha(glow * 0.4);
     if (this.flatShade) { this.flashes.length = 0; this.flatShade.setAlpha(peace ? 0 : 0.52 - 0.42 * v); return; }
-    let amb = lerpColor(off, on, v);
-    if (alarm) amb = lerpColor(amb, 0xc98a86, alarm * (0.62 + 0.16 * Math.sin(now / 420)));
-    if (peace) amb = lerpColor(amb, 0xfff6e8, peace);
     const rt = this.lightMap;
     rt.clear();
-    rt.fill(amb, 1);
     rt.beginDraw();
+    // 灯りより先に、必ず不透明な下地をここで敷く。beginDraw 中の絵は別の透明な紙に描かれるので、
+    // fill() で先に塗っても、灯りが重なる所だけ暗く四角く見えたり、色の重ねが足し算になったりする
+    rt.batchDraw(this.lightBase.setDisplaySize(rt.width, rt.height).setTint(alarm ? lerpColor(near.c, 0xc98a86, alarm * (0.62 + 0.16 * Math.sin(now / 420))) : near.c), 0, 0);
     const sx = Math.round(cam.scrollX); const sy = Math.round(cam.scrollY);
+    if (this.ramp) {
+      const long = (drift!.axis === 'x' ? this.w : this.h) + LM * 4;
+      this.ramp.setScale(long / this.ramp.width / LS, 60).setTint(far.c);
+      rt.batchDraw(this.ramp, Math.round((this.w / 2 - sx + LM) / LS), Math.round((this.h / 2 - sy + LM) / LS));
+    }
     const put = (img: Phaser.GameObjects.Image, x: number, y: number, r: number, a: number) => {
       if (x + r < sx || x - r > sx + cam.width || y + r < sy || y - r > sy + cam.height || a <= 0.01) return;
       img.setScale((r * 2) / 256 / LS).setAlpha(a);
       rt.batchDraw(img, Math.round((x - sx + LM) / LS), Math.round((y - sy + LM) / LS));
     };
-    // 街では、昼に近づくほど灯りは控えめに
-    const k = by ? 0.72 : 0.78 - 0.38 * v;
-    for (const l of this.lights) put(l.img, l.x, l.y, l.r, (l.zone ? this.zoneOn[l.zone] : 1) * k * (0.94 + 0.06 * Math.sin(now / 170 + l.seed * 5)));
+    const k = mix(near.k, far.k, here);
+    for (const l of this.lights) put(l.img, l.x, l.y, l.r, (l.zone ? this.zoneOn[l.zone] : l.flicker && !this.lit(l.flicker) && !flickers(now, l.x / TILE) ? 0.12 : 1) * k * (0.94 + 0.06 * Math.sin(now / 170 + l.seed * 5)));
     if (this.head) put(this.head.img, this.head.x, this.head.y, HEAD.r, glow);
-    const near = this.area.heroGlow ?? { r: 74, a: 0.34 };
-    put(this.heroLight, hx, hy - 20, near.r, near.a * (1 - v));
+    const g0 = this.area.heroGlow ?? { r: 74, a: 0.34 };
+    const g1 = drift?.heroGlow ?? g0;
+    put(this.heroLight, hx, hy - 20, mix(g0.r, g1.r, here), mix(g0.a, g1.a, here) * (1 - v));
     this.flashes.forEach((f, i) => {
       this.flashPool[i] ??= this.scene.make.image({ key: 'town_light', add: false }, false).setBlendMode(Phaser.BlendModes.ADD);
       put(this.flashPool[i].setTint(f.color), f.x, f.y, f.r, f.a);
@@ -352,7 +419,7 @@ export class TownWorld {
 
   private applyZones(): void {
     for (const p of this.props) {
-      if (p.def.lit) p.img.setFrame(1);
+      if (p.def.lit || (p.def.flicker && this.lit(p.def.flicker))) p.img.setFrame(1);
       if (!p.def.zone || p.def.tex.startsWith('town_gear') || p.frames < 2) continue;
       const on = this.zoneOn[p.def.zone] >= 1;
       p.img.setFrame(on ? Math.max(1, p.f) : 0);
@@ -390,7 +457,7 @@ export class TownWorld {
     for (const b of area.blocks ?? []) this.solids.push({ ...toPx(b.at), until: b.until });
     for (const s of area.steams ?? []) this.solids.push({ ...toPx(s.at), until: s.until });
     for (const p of area.patches ?? []) if (p.to === 'H') this.bridges.push(scene.add.image(p.at.x * TILE, p.at.y * TILE, 'field_bridge').setOrigin(0, 0).setDepth(DEPTH.shadow - 0.5));
-    if (area.id === 'town') {
+    if (area.id === 'station') {
       const img = this.props.find((p) => p.def.tex === 'town_loco')!.img;
       this.loco.push(img, ...[0, 1, 2].map((f) => scene.add.image(img.x, img.y, 'town_loco_on', f).setOrigin(0.5, 1).setDepth(img.depth + 0.1).setVisible(false)));
     }

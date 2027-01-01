@@ -50,8 +50,9 @@ export async function crossMaze(page: Page, k: 0 | 1): Promise<void> {
   await playMaze(page, k, MAZE_KEYS[k]);
   expect((await field(page, k)).at).toBe('far');
 }
-/** 街の門の内側から、2本の水路を渡ってヴァルヴの前まで */
+/** 開いた門の手前から、汽車の広場を抜け、2本の水路を渡ってヴァルヴの前まで */
 export async function reachValve(page: Page): Promise<void> {
+  await walkOut(page, 'station', 'plaza');
   await walkTo(page, 31.5, 31);
   await crossMaze(page, 0);
   await go(page, 'y', 19);
@@ -86,13 +87,13 @@ export async function grab(page: Page, k: number): Promise<void> {
   await waitProbe(page, (p) => p.holding);
   await page.keyboard.up('ArrowUp');
 }
-/** 広場から時計塔に入り、3つの壁を登ってクロックの前まで */
+/** 広場から廊下を通って時計塔に入り、3つの壁を登ってクロックの前まで */
 export async function reachClock(page: Page): Promise<void> {
-  await walkOut(page, 'tower');
+  await walkOut(page, 'wayTower', 'tower');
   for (const k of [0, 1, 2]) await climbWall(page, k);
   await walkPath(page, 'clock');
 }
-/** 直したあと。手すりの切れ目から下りて、街へ戻る */
+/** 直したあと。手すりの切れ目から下りて、廊下を通って広場へ戻る */
 export async function leaveClock(page: Page): Promise<void> {
   for (const k of [2, 1, 0]) {
     const { def, floorY, ledgeY } = GEAR_WALLS[k];
@@ -103,7 +104,7 @@ export async function leaveClock(page: Page): Promise<void> {
     await waitProbe(page, (p) => !p.holding);
     expect(Math.abs((await probe(page)).player.y / T - floorY), `${ledgeY}`).toBeLessThan(0.3);
   }
-  await walkOut(page, 'town');
+  await walkOut(page, 'wayTower', 'plaza');
 }
 
 // ---- 配電街 ----
@@ -120,7 +121,7 @@ export async function crossWire(page: Page, k: number): Promise<void> {
   throw new Error(`電線${k}を渡れない`);
 }
 export async function reachSpark(page: Page): Promise<void> {
-  await walkOut(page, 'alley');
+  await walkOut(page, 'wayAlley', 'alley');
   const things = [...WIRES.map((w, k) => ({ x: w.x, go: () => crossWire(page, k) })),
     ...WIRE_FENCES.map((f) => ({ x: f.x, go: async () => { await go(page, 'x', f.x - 0.6); await go(page, 'y', f.from + 0.72); await go(page, 'x', f.x + 0.6); } })),
     ...ALLEY_DOORS.map((x) => ({ x, go: async () => {
@@ -133,15 +134,16 @@ export async function reachSpark(page: Page): Promise<void> {
   for (const t of things) await t.go();
   await walkPath(page, 'spark');
 }
-/** 直したあと。動く歩道に乗って、街へ戻る */
+/** 直したあと。動く歩道に乗って街の入口へ。廊下を通って広場へ戻る */
 export async function leaveSpark(page: Page): Promise<void> {
   await go(page, 'x', 69);
   await go(page, 'y', ALLEY_BELT.y + 0.5);
   await page.keyboard.down('ShiftLeft');
   await page.keyboard.down('ArrowLeft');
-  await page.waitForFunction(() => (window.__GAME__.probe as any).area === 'town' && window.__GAME__.ready, null, { timeout: 30_000 });
+  await page.waitForFunction(() => (window.__GAME__.probe as any).area === 'wayAlley' && window.__GAME__.ready, null, { timeout: 30_000 });
   await page.keyboard.up('ArrowLeft');
   await page.keyboard.up('ShiftLeft');
+  await walkOut(page, 'plaza');
 }
 
 // ---- 溶鉱炉 ----
@@ -183,7 +185,7 @@ export async function meltHearth(page: Page): Promise<void> {
   await shield(page, 2);
 }
 export async function reachFurnace(page: Page): Promise<void> {
-  await walkOut(page, 'foundry');
+  await walkOut(page, 'wayFoundry', 'foundry');
   const lidX = LID_POS.x + 0.5;
   await walkTo(page, lidX, LID_POS.y + 0.1);
   await pickLid(page);
@@ -195,8 +197,10 @@ export async function reachFurnace(page: Page): Promise<void> {
 export const walkTo = (page: Page, x: number, y: number): Promise<void> => walkPath(page, { x: x * T, y: y * T });
 
 // ---- 機関車 ----
+/** 汽車の広場で、機関車の前に立つ */
+export const toLoco = (page: Page): Promise<void> => walkTo(page, 12, 10.5);
 export async function rideLoco(page: Page): Promise<void> {
-  await walkTo(page, 9, 34.4);
+  await toLoco(page);
   if ((await probe(page)).near !== 'loco') await tap(page, 'ArrowUp');
   await waitProbe(page, (p) => p.near === 'loco');
   await tap(page, 'KeyX');

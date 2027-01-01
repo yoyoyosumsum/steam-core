@@ -258,7 +258,7 @@ export async function departLoco(s: Stage): Promise<void> {
   const run = { x: 0, smoke: 0, chug: 0 };
   cam.startFollow(body, true, 0.16, 0.16, 0, 20);
   await tween(scene, {
-    targets: run, x: 44 * TILE - from, duration: 3600, ease: 'Quad.easeIn',
+    targets: run, x: world.w + 4 * TILE - from, duration: 3600, ease: 'Quad.easeIn',
     onUpdate: () => {
       world.loco.forEach((o) => o.setX(Math.round(from + run.x)));
       world.flash(body.x + 88, body.y - 74, 150, 0xfff0b0, 0.8);

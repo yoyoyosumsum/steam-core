@@ -111,25 +111,36 @@ describe('セーブ', () => {
   });
   describe('地下の通路ができる前のセーブ', () => {
     const old = (d: object) => mem.setItem('steam-core-save-v1', JSON.stringify({ version: 1, unlockedCores: ['CORE_1'], repairedNpcs: [], bossCleared: false, introSeen: true, playerPos: { x: 515, y: 1101 }, playMs: 0, retries: 0, ...d }));
-    it('だれも直していなければ、街の同じ場所から。地下へ下りて灯り番に会える', () => {
+    it('だれも直していなければ、門前広場の入口から。地下へ下りて灯り番に会える', () => {
       old({});
       expect(s.load()).toBe(true);
-      expect(s.data).toMatchObject({ area: 'town', playerPos: { x: 515, y: 1101 + 8 * 32 }, repairedNpcs: [] });
+      expect(s.data).toMatchObject({ area: 'gate', playerPos: null, repairedNpcs: [] });
+      expect(resolveSpawn({}, s.data)).toMatchObject({ area: 'gate', x: AREAS.gate.entries.bottom.x * 32 });
       expect(open()).toEqual(['lantern']);
     });
-    it('門より北にいたセーブは、いまの街には同じ場所が無い。街の入口から歩きはじめる', () => {
+    it('門より北にいたセーブは、いまの街には同じ場所が無い。門をくぐった先の、汽車の広場から歩きはじめる', () => {
       old({ repairedNpcs: ['boiler'], playerPos: { x: 400, y: 600 } });
       s.load();
-      expect(s.data).toMatchObject({ area: 'town', playerPos: null, field: { tower: 0, foundry: 0 } });
-      expect(resolveSpawn({}, s.data)).toMatchObject({ area: 'town', x: AREAS.town.entries.bottom.x * 32 });
+      expect(s.data).toMatchObject({ area: 'station', playerPos: null, field: { tower: 0, foundry: 0 } });
+      expect(resolveSpawn({}, s.data)).toMatchObject({ area: 'station', x: AREAS.station.entries.south.x * 32 });
     });
     it('地下ができたあと、街が1枚だったころのセーブも同じ。地下にいたなら動かさない', () => {
       old({ area: 'town', seen: ['town'], playerPos: { x: 400, y: 300 } });
       s.load();
-      expect(s.data.playerPos).toBeNull();
+      expect(s.data).toMatchObject({ area: 'station', playerPos: null });
       old({ area: 'bend', seen: ['lantern'], playerPos: { x: 400, y: 300 } });
       s.load();
       expect(s.data).toMatchObject({ area: 'bend', playerPos: { x: 400, y: 300 } });
+    });
+    it.each([
+      ['門の手前', 42, { area: 'gate', playerPos: null }],
+      ['機関車のそば', 31, { area: 'station', playerPos: null }],
+      ['中の岸', 18, { area: 'plaza', playerPos: { x: 640, y: 18 * 32 } }],
+      ['ヴァルヴの前', 8, { area: 'plaza', playerPos: { x: 640, y: 8 * 32 } }],
+    ])('門の前から広場までが1枚だったころのセーブ（%s）は、いまの同じ所から', (_, y, want) => {
+      old({ area: 'town', seen: ['town'], repairedNpcs: ['lantern', 'boiler'], field: { tower: 1, foundry: 0 }, playerPos: { x: 640, y: y * 32 } });
+      s.load();
+      expect(s.data).toMatchObject({ ...want, field: { tower: 1, foundry: 0 } });
     });
     it.each([
       [['boiler'], ['CORE_1', 'CORE_2'], ['valve']],

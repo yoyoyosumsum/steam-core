@@ -25,8 +25,8 @@ interface P { x: number; y: number }
 export class MazeGimmick implements Gimmick {
   private maze: PipeMaze;
   private move: Move | null = null;
-  /** 格子から いちど離れるまで、また飛ばない */
-  private armed = true;
+  /** 格子から いちど離れるまで、また飛ばない。つづきから始めて格子の上に立っていても、いきなり飛ばない */
+  private armed = false;
   private pipes: { img: Phaser.GameObjects.Image; c: number; r: number }[] = [];
   private told = new Set<string>();
   private puffAcc = 0;

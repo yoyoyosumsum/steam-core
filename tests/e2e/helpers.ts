@@ -26,7 +26,7 @@ export async function openWith(page: Page, query: string, seed?: Seed): Promise<
       if (sessionStorage.getItem('seeded')) return;
       sessionStorage.setItem('seeded', '1');
       localStorage.setItem(key, raw);
-    }, [SAVE_KEY, JSON.stringify({ version: 1, unlockedCores: ['CORE_1'], repairedNpcs: [], bossCleared: false, introSeen: true, seen: [], area: 'town', playerPos: null, field: { tower: 0, foundry: 0 }, playMs: 0, retries: 0, ...seed })] as const);
+    }, [SAVE_KEY, JSON.stringify({ version: 1, unlockedCores: ['CORE_1'], repairedNpcs: [], bossCleared: false, introSeen: true, seen: [], area: 'gate', playerPos: null, field: { tower: 0, foundry: 0 }, playMs: 0, retries: 0, ...seed })] as const);
   }
   await page.goto(`./${query}`);
   await waitReady(page);
@@ -157,11 +157,13 @@ export const texts = (page: Page, key: string) => page.evaluate((k) => {
   walk(window.__GAME__.game.scene.getScene(k).children.list as any[]);
   return out.join('\n').replace(/\s/g, '');
 }, key);
-/** 出口まで歩いて、隣の場所へ移る */
-export async function walkOut(page: Page, to: string): Promise<void> {
-  await walkPath(page, to);
-  await waitProbe(page, (p) => p.scene === 'Town' && !!p.player);
-  await page.waitForFunction((t) => (window.__GAME__.probe as any).area === t && window.__GAME__.ready, to, { timeout: 5000 });
+/** 出口まで歩いて、隣の場所へ移る。続けて書くと、順に通り抜ける */
+export async function walkOut(page: Page, ...route: string[]): Promise<void> {
+  for (const to of route) {
+    await walkPath(page, to);
+    await waitProbe(page, (p) => p.scene === 'Town' && !!p.player);
+    await page.waitForFunction((t) => (window.__GAME__.probe as any).area === t && window.__GAME__.ready, to, { timeout: 5000 });
+  }
 }
 
 /** 目の前の相手に話しかけ、「修理する」を選んでパズル画面へ */
