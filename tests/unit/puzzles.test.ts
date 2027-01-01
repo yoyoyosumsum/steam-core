@@ -63,13 +63,13 @@ describe('お題に指定された難度と導線', () => {
     const q3 = NPCS.lantern.questions[2];
     for (const only of q3.deck) expect(solve(parseRows(q3.rows), [only]).solvable).toBe(false);
   });
-  it('最後の3問は、3種類とも使わないと解けず、手数は問題ごとに増える', () => {
-    const qs = NPCS.furnace.questions;
-    for (const q of qs) {
-      expect(solve(parseRows(q.rows), q.deck)).toMatchObject({ tilings: 1, usedCores: q.deck });
-      for (const drop of q.deck) expect(solve(parseRows(q.rows), q.deck.filter((c) => c !== drop)).solvable).toBe(false);
-    }
-    expect(qs.map((q) => q.solution.length)).toEqual([5, 6, 7]);
+  it.each(['spark', 'clock', 'furnace'] as const)('順不同で直せる%sは、ほかの2体と同じ難しさ（4手・5手・6手。行き止まりは10・17・55の前後）', (id) => {
+    const qs = NPCS[id].questions;
+    const r = qs.map((q) => solve(parseRows(q.rows), q.deck));
+    expect(r.map((x) => [x.pieces, x.tilings])).toEqual([[4, 1], [5, 1], [6, 1]]);
+    [10, 17, 55].forEach((n, i) => expect(Math.abs(r[i].deadEnds - n)).toBeLessThanOrEqual(2));
+    // 2問目と3問目は、3種類とも使わないと解けない
+    for (const k of [1, 2]) expect(r[k].usedCores).toEqual(qs[k].deck);
   });
   it('同じお題は二度と出ない', () => {
     const all = NPC_IDS.flatMap((id) => NPCS[id].questions.map((q) => q.rows.join('/')));

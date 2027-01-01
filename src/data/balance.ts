@@ -43,6 +43,18 @@ export const BALANCE = {
     coolBonusMaxMs: 6000,
   },
   input: { dasMs: 170, arrMs: 45 },
+  /** 街の仕掛け。距離はタイル */
+  field: {
+    /** 広場: 格子に乗ってから飛ぶまで / 飛んでいる時間 */
+    pipeHoldMs: 400, pipeFlyMs: 750,
+    /** 時計塔: 歯車が四分の一回転する時間と、熱で止まるまでに回れる量（四分の一回転いくつ分か） */
+    gearQuarterMs: 1100, gearHeatQuarters: 3.7,
+    /** 配電街: しびれて動けない時間と、そのあとの無敵 */
+    shockMs: 700, shockSafeMs: 500,
+    /** 溶鉱炉: 蒸気の速さ(毎秒)・間隔・火の広がりと押し戻し */
+    steamSpeed: 3.2, steamGapMs: 1150, steamGapShrinkMs: 35, steamGapFloorMs: 800, steamGapFloorAllMs: 950, steamFarMs: 450,
+    fireGrow: 0.4, firePush: 0.8, lidReach: 0.98,
+  },
   /** runRate: 走っているあいだの速さ（歩きの何倍か） */
   town: { walkSpeed: 118, runRate: 1.5 },
 };

@@ -18,7 +18,7 @@ export const TEX: Record<string, TexDef> = {
   npc_lantern_doze: t(64, 80, 4, '直る前のカンテラ。0,1=居眠り 2,3=起きている(火は弱い)'),
   ...Object.fromEntries([...NPC_IDS, 'hero', 'giant'].map((id) => [`face_${id}`, t(96, 96, 3, '会話用の顔。0=故障/真剣 1=通常 2=笑顔/高揚')])),
   boss_giant: t(256, 240, 5, 'ボス全身(胸像でも可)。0,1=待機 2=攻撃 3=ひるみ 4=鎮まった後'),
-  boss_town: t(128, 144, 2, '街の奥にいる姿。0=沈黙 1=暴走(目と炉が赤い)'),
+  boss_town: t(128, 144, 2, '大ボイラーの間にいる姿。0=沈黙 1=暴走(目と炉が赤い)'),
 
   // ---- ブロック ----
   ...Object.fromEntries(CORE_IDS.map((id) => [`piece_${id}`, t(56, 56, 4, '2x2一体のガラスフレーム入りモジュール。フレーム=rot')])),

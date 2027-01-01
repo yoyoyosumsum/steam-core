@@ -4,8 +4,7 @@ import type { AreaDef } from '../../data/areaTypes';
 import { HOLE } from '../../data/tunnelMap';
 import { PAL } from '../palette';
 import type { Painter, PixelCanvas } from '../pixelCanvas';
-import { stones } from './ground';
-import { Buf, brickAt, flange, h2, noise, pipeH, pipeV, shade } from './util';
+import { Buf, brickAt, flange, h2, noise, pipeH, pipeV, shade, stones } from './util';
 
 const T = TILE / 2;
 const COPPER = [PAL.copper0, PAL.copper1, PAL.copper2, PAL.copper3] as const;
@@ -15,7 +14,7 @@ const BRICK = { gap: '#352a30', tones: ['#6b5354', '#735a58', '#634c50', '#6f555
 const DEEP = { gap: '#120e15', tones: ['#1e1821', '#221b25', '#1b151e'], hi: '#2a222d' };
 const OPEN = '.=%S';
 
-type At = (tx: number, ty: number) => string;
+export type At = (tx: number, ty: number) => string;
 
 function base(b: Buf, at: At): void {
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) {
@@ -93,7 +92,7 @@ function wallRuns(rows: readonly string[]): { x0: number; x1: number; y: number 
   return out;
 }
 
-function pipes(p: PixelCanvas, rows: readonly string[]): void {
+export function pipes(p: PixelCanvas, rows: readonly string[]): void {
   for (const { x0, x1, y } of wallRuns(rows)) {
     const x = x0 * T; const w = (x1 - x0) * T; const wy = y * T;
     pipeH(p, x, wy + 4, w, COPPER, 5); shade(p, x, wy + 9, w, 2, 0.35);
@@ -109,7 +108,7 @@ function pipes(p: PixelCanvas, rows: readonly string[]): void {
 }
 
 /** 床に散らばる石ころ・水たまり・落ちたネジ */
-function litter(p: PixelCanvas, at: At, n: number, seed: number): void {
+export function litter(p: PixelCanvas, at: At, n: number, seed: number): void {
   for (let i = 0; i < n; i++) {
     const x = Math.floor(h2(i, 1, seed) * p.w); const y = Math.floor(h2(i, 2, seed) * p.h);
     const t = (dx: number, dy: number) => at(Math.floor((x + dx) / T), Math.floor((y + dy) / T));

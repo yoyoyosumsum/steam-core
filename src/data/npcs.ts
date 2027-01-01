@@ -141,8 +141,9 @@ const boiler: NpcDef = {
     ],
     after: [
       [
-        { who: 'boiler', text: '街の者は みな 止まってしまった。\n奥の 大ボイラーが 暴れだしてからだ。', face: 1 },
-        { who: 'boiler', text: 'まずは バルブ番の ヴァルヴを\n見てやってくれ。 すぐそこの広場だ。', face: 1 },
+        { who: 'boiler', text: '街の者は みな 止まってしまった。\n大ボイラーの 様子が おかしくなってからだ。', face: 1 },
+        { who: 'boiler', text: 'だが あれが どこに あるのか\n門番の わしも 知らんのだ。', face: 1 },
+        { who: 'boiler', text: 'まずは 水路の むこうの ヴァルヴを たのむ。\n橋は 落ちたが 格子に 乗れば 飛べるはずだ。', face: 1 },
       ],
       [{ who: 'boiler', text: 'うむ。 異常なし。\n……言えるように なったなあ。', face: 2 }],
     ],
@@ -187,13 +188,14 @@ const valve: NpcDef = {
     repaired: [
       { who: 'valve', text: 'シュポーーーッ！\nまわる まわる！ まわるわあ！', face: 2, shake: true },
       { who: 'valve', text: 'アタシが止まると 街じゅうの\n蒸気が 迷子になっちゃうのよ。', face: 1 },
+      { who: 'valve', text: '落ちた 橋も 下ろしなおして あげる！\nじゃまな 蒸気も キュッと しめとくわね。', face: 2 },
       { who: 'valve', text: 'お礼に これ あげる。 配管の奥で\nアツアツに なってた モジュールよ！', face: 2 },
     ],
     after: [
       [
-        { who: 'valve', text: '東の配電盤に スパークって子が\nいるんだけど 最近 静かなのよねえ。', face: 1 },
-        { who: 'valve', text: 'いつもは うるさいくらい\nバチバチ しゃべるのに。', face: 1 },
-        { who: 'valve', text: '時計塔の じいさんと 溶鉱炉の オヤジも\n止まったまま。 どこからでも お願いね！', face: 2 },
+        { who: 'valve', text: '西の 時計塔に クロックじいさん。\n東の 配電街に おしゃべり スパーク。', face: 1 },
+        { who: 'valve', text: '北の 溶鉱炉には ファーネスの オヤジ。\nみんな 止まったままなの。', face: 1 },
+        { who: 'valve', text: 'どこからでも お願いね！\n……スパークが 静かだと 落ちつかないのよ。', face: 2 },
       ],
       [{ who: 'valve', text: '右に三回 左に一回。\nこれが 気持ちいいのよ。', face: 2 }],
     ],
@@ -209,21 +211,21 @@ const spark: NpcDef = {
   questions: [
     {
       deck: ['CORE_1', 'CORE_3', 'CORE_4'],
-      rows: ['.RBBR.', '.BRRB.', '.BRRB.', '.RRRR.'],
-      solution: [['CORE_4', 3, 1], ['CORE_4', 0, 3], ['CORE_3', 1, 1], ['CORE_3', 0, 3]],
+      rows: ['.RBBR.', '.BRRB.', '.RRRR.', '.BBBB.'],
+      solution: [['CORE_1', 2, 1], ['CORE_3', 1, 1], ['CORE_1', 2, 3], ['CORE_3', 0, 3]],
       hint: 'ビビ…… カドカラ……\nカドヘ…………',
     },
     {
       deck: ['CORE_1', 'CORE_3', 'CORE_4'],
-      rows: ['..BR..', '..RB..', '.RRRR.', '.BRRB.', '..RR..', '..BB..', '..BB..', '..RR..'],
-      solution: [['CORE_1', 0, 2], ['CORE_1', 2, 2], ['CORE_4', 2, 1], ['CORE_4', 1, 3], ['CORE_3', 0, 2]],
-      hint: '……デンチュウ……\nタカク…… ビビ……',
+      rows: ['BRBBRB', 'RBRRBR', '.RBBR.', '.RRRR.'],
+      solution: [['CORE_4', 0, 1], ['CORE_3', 0, 0], ['CORE_4', 3, 3], ['CORE_1', 0, 2], ['CORE_3', 1, 4]],
+      hint: 'ビ…… ハミダシテ……\nツナゲ…………',
     },
     {
       deck: ['CORE_1', 'CORE_3', 'CORE_4'],
-      rows: ['..RR..', '..BB..', 'BRBRRB', 'BRRBRB', '.BRRB.', '.RRRR.'],
-      solution: [['CORE_4', 3, 1], ['CORE_4', 0, 3], ['CORE_1', 3, 0], ['CORE_3', 0, 2], ['CORE_1', 1, 4], ['CORE_1', 2, 2]],
-      hint: 'ビ…… ハミダシテ……\nツナゲ…………',
+      rows: ['..RB..', '..BR..', '.RBBR.', '.RBBR.', 'RRBRRR', 'RBRRBR'],
+      solution: [['CORE_4', 1, 0], ['CORE_4', 3, 2], ['CORE_1', 1, 1], ['CORE_4', 2, 4], ['CORE_1', 3, 3], ['CORE_3', 1, 2]],
+      hint: '……デンチュウ……\nタカク…… ビビ……',
     },
   ],
   dialogue: {
@@ -238,11 +240,12 @@ const spark: NpcDef = {
       { who: 'spark', text: 'バチバチバチィッ！！\nっしゃあ 復活ゥ！！', face: 2, shake: true },
       { who: 'spark', text: 'お前が 直したのか？ マジで？\nその ちっこい手で？', face: 1 },
       { who: 'spark', text: 'いいモン 見せてもらった！\n街灯は ぜんぶ オレに まかせろ！', face: 2 },
+      { who: 'spark', text: '帰り道は 歩道を 動かしといた。\n乗ってりゃ 勝手に 広場へ つくぜ。', face: 1 },
     ],
     after: [
       [
-        { who: 'spark', text: '時計塔の じいさんも 溶鉱炉の オヤジも\n気の いい やつらだぜ。', face: 1 },
-        { who: 'spark', text: 'だれが 相手でも 今の お前なら\nぜったい 直せる。', face: 2 },
+        { who: 'spark', text: '大ボイラーへ いく 電線はな……\n線路に そって 東の トンネルへ 入ってる。', face: 1 },
+        { who: 'spark', text: '機関車の 前照灯なら もう つけといた！\nあの 真っ暗な トンネルも ばっちりだ。', face: 2 },
       ],
       [{ who: 'spark', text: '街灯 ついたろ？ オレの仕事！\n……お前の おかげでもある。', face: 2 }],
     ],
@@ -258,21 +261,21 @@ const clock: NpcDef = {
   questions: [
     {
       deck: ['CORE_2', 'CORE_3', 'CORE_4'],
-      rows: ['.BBBB.', '.BRRB.', '.RRRR.', '.BRRB.'],
-      solution: [['CORE_4', 2, 1], ['CORE_4', 1, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
-      hint: '……チク……ジュウジ…\n…………タク……',
+      rows: ['..BB..', '..BR..', 'RRBRRR', 'BRRBRB'],
+      solution: [['CORE_4', 2, 0], ['CORE_3', 0, 2], ['CORE_2', 1, 2], ['CORE_4', 1, 4]],
+      hint: '……チク…トンガリ…\n……ネモトハ ヒロイ…',
     },
     {
       deck: ['CORE_2', 'CORE_3', 'CORE_4'],
-      rows: ['.BRRB.', '.RBBR.', '.RBBR.', '.RRRR.', '..BR..', '..BB..'],
-      solution: [['CORE_2', 0, 2], ['CORE_4', 0, 1], ['CORE_4', 3, 3], ['CORE_3', 0, 1], ['CORE_3', 1, 3]],
-      hint: '……トケイトウハ……\nネモトガ ホソイ……',
+      rows: ['.RBBR.', '.BRRB.', 'RBBBBR', 'RRBRRR'],
+      solution: [['CORE_4', 0, 0], ['CORE_2', 1, 2], ['CORE_3', 1, 1], ['CORE_4', 3, 4], ['CORE_3', 0, 3]],
+      hint: '……フリコノ オモリハ…\nマンナカニ……',
     },
     {
       deck: ['CORE_2', 'CORE_3', 'CORE_4'],
-      rows: ['.BBBB.', '.BRRB.', '.RBBR.', '.BRRB.', 'BR..RB', 'RR..RR'],
-      solution: [['CORE_4', 3, 0], ['CORE_4', 0, 4], ['CORE_3', 1, 1], ['CORE_3', 0, 3], ['CORE_2', 1, 1], ['CORE_2', 2, 3]],
-      hint: '……フリコノ シタハ…\nアケテ オクレ……',
+      rows: ['..RB..', '..BR..', '.RRRR.', '.BRRB.', 'BBBRBB', 'RBRBBR'],
+      solution: [['CORE_2', 2, 0], ['CORE_3', 0, 2], ['CORE_4', 2, 1], ['CORE_2', 1, 4], ['CORE_4', 1, 3], ['CORE_3', 1, 2]],
+      hint: '……トケイトウハ……\nウエホド ホソイ……',
     },
   ],
   dialogue: {
@@ -285,12 +288,14 @@ const clock: NpcDef = {
     repaired: [
       { who: 'clock', text: 'ゴーーーン…… ゴーーーン……', face: 2, speed: 60, shake: true },
       { who: 'clock', text: 'ふむ。 三時七分から\nずいぶん 長い 三時八分だったのう。', face: 1 },
+      { who: 'clock', text: '歯車は もう 熱くならんよ。\n手すりの 切れ目から 下りていくといい。', face: 2 },
       { who: 'clock', text: '止まっとる間に 昔の夢を 見とったよ。\n大ボイラーが まだ やさしかった頃の。', face: 1 },
     ],
     after: [
       [
         { who: 'clock', text: '大ボイラーはな 街を あたためるために\n作られた。 暴れるためでは ない。', face: 1 },
-        { who: 'clock', text: '倒すんじゃない。 直してやっておくれ。', face: 2 },
+        { who: 'clock', text: '地鳴りは 線路の ずっと むこうから 来とる。\n歩いて いけるところでは ないのう。', face: 1 },
+        { who: 'clock', text: '機関車の 発車時刻は 入れておいたよ。\n倒すんじゃない。 直してやっておくれ。', face: 2 },
       ],
       [{ who: 'clock', text: 'いま 何時かって？\n……いい時間じゃよ。', face: 2 }],
     ],
@@ -306,20 +311,20 @@ const furnace: NpcDef = {
   questions: [
     {
       deck: ['CORE_1', 'CORE_2', 'CORE_4'],
-      rows: ['RB..BR', 'BB..BB', 'BRBBRB', 'RRRRRR'],
-      solution: [['CORE_4', 3, 0], ['CORE_4', 0, 4], ['CORE_1', 0, 2], ['CORE_2', 3, 0], ['CORE_2', 0, 4]],
-      hint: '……ルツボ……ダ……\nソコマデ…アツク……',
-    },
-    {
-      deck: ['CORE_1', 'CORE_2', 'CORE_4'],
-      rows: ['.RRRR.', '.BBBB.', '.BRRB.', '.RRRR.', '.BRRB.', '.BBBB.'],
-      solution: [['CORE_2', 0, 1], ['CORE_2', 3, 3], ['CORE_4', 3, 1], ['CORE_4', 0, 3], ['CORE_1', 2, 1], ['CORE_1', 2, 3]],
+      rows: ['.BBBB.', '.BRRB.', '.RRRR.', '.RBBR.'],
+      solution: [['CORE_4', 1, 1], ['CORE_2', 1, 1], ['CORE_4', 2, 3], ['CORE_2', 2, 3]],
       hint: '……ヒ…… ヒヲ……\nトジコメロ…………',
     },
     {
       deck: ['CORE_1', 'CORE_2', 'CORE_4'],
-      rows: ['.RRRR.', '.RBBR.', '.BBBB.', '.BRRB.', 'RBRRBR', 'RBBBBR'],
-      solution: [['CORE_1', 1, 0], ['CORE_1', 3, 4], ['CORE_1', 2, 2], ['CORE_2', 1, 1], ['CORE_2', 2, 3], ['CORE_4', 1, 1], ['CORE_4', 2, 3]],
+      rows: ['RB..BR', 'BB..BB', 'BRBBRB', 'RRRRRR'],
+      solution: [['CORE_4', 3, 0], ['CORE_2', 3, 0], ['CORE_1', 0, 2], ['CORE_4', 0, 4], ['CORE_2', 0, 4]],
+      hint: '……ルツボ……ダ……\nソコマデ…アツク……',
+    },
+    {
+      deck: ['CORE_1', 'CORE_2', 'CORE_4'],
+      rows: ['..BB..', '..RR..', '.BRRB.', '.BRRB.', 'BRBBRB', 'RRBRRR'],
+      solution: [['CORE_4', 3, 0], ['CORE_2', 1, 2], ['CORE_1', 3, 1], ['CORE_4', 0, 4], ['CORE_1', 1, 3], ['CORE_1', 0, 2]],
       hint: '……オレノ ロヲ……\nモウイチド………',
     },
   ],
@@ -338,6 +343,7 @@ const furnace: NpcDef = {
     after: [
       [
         { who: 'furnace', text: '大ボイラーの やつとは 兄弟みたいな\nもんでな。 同じ炉で 生まれた。', face: 1 },
+        { who: 'furnace', text: 'あいつの 石炭は 機関車で 運んどった。\nあの 釜にも 火を 入れといたぞ。', face: 2 },
         { who: 'furnace', text: 'あいつも 寒かったのかもしれん。\n……頼んだぞ ちび助。', face: 1 },
       ],
       [{ who: 'furnace', text: '石炭 食うか？ うまいぞ！\n……そうか 食わんか。', face: 2 }],

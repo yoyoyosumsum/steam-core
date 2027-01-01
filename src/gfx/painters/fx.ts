@@ -40,9 +40,10 @@ const bulletVolt: Painter = (p, f) => layer(p, (q) => {
   const rows = f ? ['...HH.', '..HY..', '.HYH..', '.HYYH.', '..HYYH', '...HYH', '..HYH.', '.HYH..', '.HH...', '.H....'] : ['.HH...', '..YH..', '..HYH.', '.HYYH.', 'HYYH..', 'HYH...', '.HYH..', '..HYH.', '...HH.', '....H.'];
   q.sprite(1, 1, rows, { H: PAL.hot2, Y: PAL.hot4 });
 }, { outline: PAL.hot0 });
+/** 水色の冷却セル。修理パズルの四角い水色と見分けがつくよう、丸い玉にする */
 const bulletCool: Painter = (p, f) => layer(p, (q) => {
-  q.rect(1, 1, 6, 6, PAL.glass2).rect(1, 1, 6, 1, PAL.glass4).rect(1, 1, 1, 6, PAL.glass4).rect(1, 6, 6, 1, PAL.glass1).rect(6, 1, 1, 6, PAL.glass1);
-  if (f) q.px(3, 4, PAL.white).px(4, 3, PAL.white).px(5, 2, PAL.white); else q.px(2, 4, PAL.white).px(3, 3, PAL.white).px(4, 2, PAL.white);
+  ball(q, 3.5, 3.5, 3.2, 3.2, [PAL.glass1, PAL.glass2, PAL.glass3, PAL.glass4], 0);
+  q.rect(2, 2, 2, 1, PAL.white); if (f) q.px(5, 5, PAL.white).px(2, 3, PAL.white);
 }, { outline: PAL.glass0 });
 
 export const fxPainters: Record<string, Painter> = {

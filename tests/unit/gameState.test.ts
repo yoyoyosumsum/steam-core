@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GameState, type StorageLike } from '../../src/core/gameState';
+import { AREAS, resolveSpawn } from '../../src/data/areas';
 import { NPCS, NPC_IDS } from '../../src/data/npcs';
 import type { NpcId } from '../../src/types';
 
@@ -113,8 +114,22 @@ describe('セーブ', () => {
     it('だれも直していなければ、街の同じ場所から。地下へ下りて灯り番に会える', () => {
       old({});
       expect(s.load()).toBe(true);
-      expect(s.data).toMatchObject({ area: 'town', playerPos: { x: 515, y: 1101 }, repairedNpcs: [] });
+      expect(s.data).toMatchObject({ area: 'town', playerPos: { x: 515, y: 1101 + 8 * 32 }, repairedNpcs: [] });
       expect(open()).toEqual(['lantern']);
+    });
+    it('門より北にいたセーブは、いまの街には同じ場所が無い。街の入口から歩きはじめる', () => {
+      old({ repairedNpcs: ['boiler'], playerPos: { x: 400, y: 600 } });
+      s.load();
+      expect(s.data).toMatchObject({ area: 'town', playerPos: null, field: { tower: 0, foundry: 0 } });
+      expect(resolveSpawn({}, s.data)).toMatchObject({ area: 'town', x: AREAS.town.entries.bottom.x * 32 });
+    });
+    it('地下ができたあと、街が1枚だったころのセーブも同じ。地下にいたなら動かさない', () => {
+      old({ area: 'town', seen: ['town'], playerPos: { x: 400, y: 300 } });
+      s.load();
+      expect(s.data.playerPos).toBeNull();
+      old({ area: 'bend', seen: ['lantern'], playerPos: { x: 400, y: 300 } });
+      s.load();
+      expect(s.data).toMatchObject({ area: 'bend', playerPos: { x: 400, y: 300 } });
     });
     it.each([
       [['boiler'], ['CORE_1', 'CORE_2'], ['valve']],
@@ -134,6 +149,23 @@ describe('セーブ', () => {
       s.load();
       expect([s.bossReady, s.data.bossCleared]).toEqual([true, true]);
     });
+  });
+  it('仕掛けの進みぐあいは保存され、範囲の外の値は丸める。相手を直していれば、そこまでの仕掛けは全部済み', () => {
+    s.data.field = { tower: 2, foundry: 1 };
+    s.data.area = 'tower';
+    s.data.playerPos = { x: 1, y: 2 };
+    s.save();
+    s.reset();
+    s.load();
+    expect(s.data).toMatchObject({ area: 'tower', playerPos: { x: 1, y: 2 }, field: { tower: 2, foundry: 1 } });
+    expect([s.done('ice1'), s.done('ice2'), s.towerDone]).toEqual([true, false, 2]);
+    mem.setItem('steam-core-save-v1', JSON.stringify({ version: 1, field: { tower: 99, foundry: -3 } }));
+    s.load();
+    expect(s.data.field).toEqual({ tower: 3, foundry: 0 });
+    s.reset();
+    s.setRepaired('clock', true);
+    s.setRepaired('furnace', true);
+    expect([s.towerDone, s.foundryDone, s.done('ice2')]).toEqual([3, 2, true]);
   });
   it('storage が使えない環境でも落ちない', () => {
     const none = new GameState(() => null);

@@ -32,8 +32,8 @@ export interface TownData {
   area?: import('./types').AreaId;
   entry?: string;
   lateral?: number;
-  /** デバッグ: この相手の目の前に立たせる。start=初期位置の小部屋 gate=街の門の前 */
-  warpTo?: import('./types').NpcId | 'boss' | 'start' | 'gate';
+  /** デバッグ: この相手の目の前に立たせる。start=初期位置の小部屋 gate=街の門の前 loco=機関車の前 tower・alley・foundry=その場所の入口 */
+  warpTo?: import('./types').NpcId | 'boss' | 'start' | 'gate' | 'loco' | 'tower' | 'alley' | 'foundry';
 }
 export interface PuzzleData {
   npcId: import('./types').NpcId;

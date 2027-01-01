@@ -6,7 +6,7 @@ export type SfxKey =
   // UI
   | 'cursor' | 'confirm' | 'cancel' | 'error' | 'pause'
   // 街
-  | 'step' | 'interact' | 'steam' | 'repair' | 'gate' | 'rumble' | 'lamp'
+  | 'step' | 'interact' | 'steam' | 'repair' | 'gate' | 'rumble' | 'lamp' | 'whistle'
   // パズル
   | 'move' | 'rotate' | 'switch' | 'land' | 'harddrop' | 'retry' | 'clear' | 'npcClear' | 'unlock' | 'fail'
   // ボス

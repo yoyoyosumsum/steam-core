@@ -129,7 +129,7 @@ const giant: Painter = (p, f) => {
   if (mood === 'calm') layer(p, (q) => { for (const [x, y, r] of [[29, 10, 4], [34, 5, 3], [98, 11, 4], [103, 5, 3], [41, 4, 3], [87, 3, 3]]) { q.ellipse(x, y, r, r * 0.9, PAL.steam); q.ellipse(x - 1, y - 1, r * 0.5, r * 0.5, PAL.white); } }, { outline: '#a59da0' });
 };
 
-/** 街の奥にうずくまる姿（64x72） */
+/** 大ボイラーの間にうずくまる姿（64x72） */
 const giantTown: Painter = (p, f) => {
   const on = f === 1;
   const mood: Mood = on ? 'idle' : 'dormant';

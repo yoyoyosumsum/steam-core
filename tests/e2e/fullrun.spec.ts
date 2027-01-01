@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { BOSSES } from '../../src/data/bosses';
 import { NPCS } from '../../src/data/npcs';
 import type { NpcId } from '../../src/types';
+import { leaveClock, leaveSpark, reachClock, reachFurnace, reachSpark, reachValve, rideLoco } from './field';
 import { advanceUntil, challenge, expect, openWith, playStep, probe, save, solveNpc, tap, test, waitProbe, waitScene, walkOut, walkPath } from './helpers';
 
 /** 守備: 白と水色を取りに行き、赤はよける */
@@ -26,8 +27,13 @@ async function defend(page: Page): Promise<void> {
   await press(null);
 }
 
-test('通しプレイ: タイトル→地下の通路→6体を修理→ボス→エンディング→タイトル', async ({ page }) => {
-  test.setTimeout(420_000);
+/** 相手の前まで行く道のりと、直したあとで次へ向かえるところまでの帰り道 */
+const TO: Partial<Record<NpcId, (page: Page) => Promise<void>>> = { valve: reachValve, furnace: reachFurnace, clock: reachClock, spark: reachSpark };
+const BACK: Partial<Record<NpcId, (page: Page) => Promise<void>>> = { furnace: (page) => walkOut(page, 'town'), clock: leaveClock, spark: leaveSpark };
+
+test('通しプレイ: タイトル→地下の通路→街の仕掛けを解いて6体を修理→機関車→ボス→エンディング→タイトル', async ({ page }) => {
+  test.setTimeout(900_000);
+  const began = Date.now();
   await openWith(page, '');
   await waitScene(page, 'Title');
   await advanceUntil(page, (p) => p.scene === 'Town' && !p.busy, { timeout: 60_000 });
@@ -38,14 +44,18 @@ test('通しプレイ: タイトル→地下の通路→6体を修理→ボス�
   for (const id of ['lantern', 'boiler', 'valve', 'furnace', 'clock', 'spark'] as NpcId[]) {
     if (id === 'boiler') { await walkOut(page, 'shaft'); await walkOut(page, 'town'); await advanceUntil(page, (p) => !p.busy); }
     await waitProbe(page, (p) => p.scene === 'Town' && !p.busy);
-    await walkPath(page, id);
+    await (TO[id] ?? ((p: Page) => walkPath(p, id)))(page);
     await challenge(page);
     expect((await probe(page)).npcId).toBe(id);
     await solveNpc(page, NPCS[id].questions);
     expect((await probe(page)).repaired).toContain(id);
+    await BACK[id]?.(page);
+    console.log(`  ${NPCS[id].name}まで ${Math.round((Date.now() - began) / 1000)}秒`);
   }
   expect((await save(page)).unlockedCores).toEqual(['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4']);
 
+  await rideLoco(page);
+  await advanceUntil(page, (p) => !p.busy);
   await walkPath(page, 'boss');
   await advanceUntil(page, (p) => p.scene === 'Boss' && p.state === 'attack' && p.canAct, { timeout: 60_000 });
   let turns = 0;

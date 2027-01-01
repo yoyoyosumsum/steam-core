@@ -129,47 +129,6 @@ const houseC: Painter = (p, f) => {
   p.rect(39, 76, 18, 4, PAL.stone2).rect(39, 76, 18, 1, PAL.stone3);
 };
 
-const clock: Painter = (p, f) => {
-  const lit = f > 0;
-  const W: BrickColors = { gap: '#4f4648', tones: ['#8a7e76', '#94887d', '#80746e'], hi: '#b3a696' };
-  const H = 114; // 足元
-  const B = H - 34; // すその上端
-  // 塔身
-  brickRect(p, 18, 28, 44, H - 28, W, 5); wallEdge(p, 18, 30, 44, H - 30);
-  for (const x of [18, 58]) for (let y = 32; y < B - 4; y += 8) p.rect(x, y, 4, 4, '#b3a696').rect(x, y + 4, 4, 1, '#5d5353');
-  // すそ
-  brickRect(p, 8, B, 64, 34, W, 6); wallEdge(p, 8, B + 2, 64, 32);
-  p.rect(5, B - 4, 70, 6, O).rect(6, B - 3, 68, 4, '#a49a8c').rect(6, B - 3, 68, 1, '#c9bda8');
-  base(p, 8, 64, H - 6, 6);
-  // とんがり屋根
-  for (let j = 0; j < 21; j++) {
-    const hw = Math.round(3 + j * 1.14);
-    const line = j % 4 === 3;
-    p.rect(40 - hw - 1, 5 + j, hw * 2 + 2, 1, O);
-    p.rect(40 - hw, 5 + j, hw * 2, 1, line ? '#33524c' : '#4e7a6c').rect(40 - hw, 5 + j, Math.round(hw * 0.7), 1, line ? '#4e7a6c' : '#76a58f').rect(40 + Math.round(hw * 0.5), 5 + j, Math.round(hw * 0.5), 1, '#33524c');
-  }
-  p.rect(39, 0, 2, 6, PAL.brass2).ellipse(39.5, 1.5, 2, 1.6, PAL.brass3).rect(13, 25, 54, 5, O).rect(14, 26, 52, 3, '#a49a8c').rect(14, 26, 52, 1, '#c9bda8');
-  // 文字盤
-  const cy = 45;
-  p.ellipse(40, cy, 15, 15, O).ellipse(40, cy, 14, 14, PAL.brass1).ellipse(39.5, cy - 0.5, 13, 13, PAL.brass2).ellipse(40, cy, 11.6, 11.6, O).ellipse(40, cy, 10.8, 10.8, lit ? '#ffeeb8' : '#7d766c');
-  if (lit) p.ellipse(40, cy, 7, 7, '#fff8dc');
-  for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; const big = i % 3 === 0; p.rect(40 + Math.sin(a) * 9 - (big ? 0.5 : 0), cy - Math.cos(a) * 9 - (big ? 0.5 : 0), big ? 2 : 1, big ? 2 : 1, O); }
-  const hand = (deg: number, len: number) => { const a = (deg * Math.PI) / 180; p.line(40, cy, 40 + Math.sin(a) * len, cy - Math.cos(a) * len, O); };
-  hand(94, 5); hand(f === 0 ? 42 : f === 1 ? 48 : 54, 8); p.rect(39, cy - 1, 2, 2, PAL.hot1);
-  // 振り子窓
-  p.rect(31, 62, 18, 13, O).rect(32, 63, 16, 11, lit ? '#5a3b2c' : '#241e26').box(32, 63, 16, 11, PAL.brass1);
-  if (lit) shade(p, 33, 64, 14, 9, 0.18, '255,200,110');
-  const px = f === 0 ? 40 : f === 1 ? 36 : 44;
-  p.line(40, 64, px, 70, PAL.brass3).ellipse(px, 71, 1.6, 1.6, PAL.brass3);
-  // 扉と小窓、むき出しの歯車
-  door(p, 33, H - 24, 14, 19, '#6a4632', '#4a3024', lit);
-  p.rect(30, H - 5, 20, 5, PAL.stone2).rect(30, H - 5, 20, 1, PAL.stone3);
-  window_(p, 14, H - 27, 10, 12, lit, true); window_(p, 56, H - 27, 10, 12, lit, true);
-  const a = f * 0.35;
-  gear(p, 63, 68, 7, 9, a, GEAR); gear(p, 71, 77, 4, 7, -a * 1.6, { ...GEAR, lo: PAL.copper0, mid: PAL.copper1, hi: PAL.copper2 });
-  pipeV(p, 11, 52, 26, COPPER, 5); pipeH(p, 11, 50, 9, COPPER, 5); flange(p, 10, 64, 7, 4, COPPER);
-};
-
 const furnace: Painter = (p, f) => {
   const lit = f > 0;
   // 煙突
@@ -278,7 +237,7 @@ const monument: Painter = (p, f) => {
   p.rect(29, 2, 6, 10, O).rect(30, 3, 4, 9, PAL.brass2).rect(30, 3, 1, 9, PAL.brass3).rect(27, 0, 10, 3, O).rect(28, 1, 8, 1, PAL.brass3).rect(31, 6, 2, 2, O);
 };
 
-const gateDoor = (boss: boolean): Painter => (p, f) => {
+const gateDoor: Painter = (p, f) => {
   const lift = f * 11;
   const b = 48 - lift;
   if (b > 12) {
@@ -287,32 +246,32 @@ const gateDoor = (boss: boolean): Painter => (p, f) => {
       const v = (y + lift) % 48;
       for (let x = 5; x < 59; x++) {
         const lx = (x - 5) % 9;
-        let c = boss ? '#4a4853' : '#6d4a35';
-        if (lx === 0) c = boss ? '#6b6a77' : '#94664a'; else if (lx === 8) c = boss ? '#2c2a34' : '#3d2a23'; else if (h2(x, Math.floor(v / 6), 55) > 0.8) c = boss ? '#53515d' : '#7a553d';
+        let c = '#6d4a35';
+        if (lx === 0) c = '#94664a'; else if (lx === 8) c = '#3d2a23'; else if (h2(x, Math.floor(v / 6), 55) > 0.8) c = '#7a553d';
         if (v % 16 < 3) c = v % 16 === 0 ? PAL.iron3 : v % 16 === 2 ? PAL.iron0 : PAL.iron1;
-        if (boss && v > 38 && v < 46) c = (x + v) % 12 < 6 ? '#c99a35' : '#2a2126';
         p.px(x, y, c);
       }
       if (v % 16 === 1) for (let x = 9; x < 59; x += 9) p.px(x, y, PAL.brass3);
     }
     p.rect(5, b - 2, 54, 1, PAL.iron2).rect(4, b - 1, 56, 1, O);
     const cy = 30 - lift;
-    if (cy > -8) { gear(p, 32, cy, 9, 10, 0, boss ? { ink: O, lo: PAL.iron0, mid: PAL.iron1, hi: PAL.iron2, hub: PAL.hot1 } : GEAR); }
+    if (cy > -8) gear(p, 32, cy, 9, 10, 0, GEAR);
   }
 };
-const gateArch = (boss: boolean): Painter => (p, f) => {
-  const st: BrickColors = boss ? { gap: '#2b2530', tones: ['#4f4b57', '#57535f', '#474350'], hi: '#726d79' } : { gap: '#443a3d', tones: ['#8a7e76', '#94887d', '#80746e'], hi: '#b3a696' };
-  brickRect(p, 0, 2, 64, 17, st, 12); p.rect(0, 0, 64, 3, boss ? '#85868f' : '#c9bda8').rect(0, 2, 64, 1, O).rect(0, 19, 64, 1, O);
+const gateArch: Painter = (p, f) => {
+  const st: BrickColors = { gap: '#443a3d', tones: ['#8a7e76', '#94887d', '#80746e'], hi: '#b3a696' };
+  brickRect(p, 0, 2, 64, 17, st, 12); p.rect(0, 0, 64, 3, '#c9bda8').rect(0, 2, 64, 1, O).rect(0, 19, 64, 1, O);
   shade(p, 5, 20, 54, 4, 0.5);
-  for (const x of [0, 59]) { brickRect(p, x, 19, 5, 29, st, 13 + x); p.rect(x === 0 ? 5 : 58, 19, 1, 29, O).rect(x, 44, 5, 4, boss ? '#5a5a68' : '#a49a8c'); }
+  for (const x of [0, 59]) { brickRect(p, x, 19, 5, 29, st, 13 + x); p.rect(x === 0 ? 5 : 58, 19, 1, 29, O).rect(x, 44, 5, 4, '#a49a8c'); }
   // 銘板と灯り
-  p.rect(20, 5, 24, 10, O).rect(21, 6, 22, 8, boss ? '#3b2024' : PAL.wood1).box(21, 6, 22, 8, PAL.brass1);
-  if (boss) { for (let i = 0; i < 4; i++) p.rect(24 + i * 5, 8, 2, 4, PAL.hot1); } else { gear(p, 32, 10, 3, 6, 0, { ...GEAR, mid: PAL.brass2 }); p.rect(24, 9, 3, 2, PAL.brass3).rect(37, 9, 3, 2, PAL.brass3); }
-  for (const x of [9, 52]) p.ellipse(x, 10, 3, 3, O).ellipse(x, 10, 2, 2, f ? (boss ? PAL.hot2 : PAL.hot4) : '#4a4550').px(x - 1, 9, f ? PAL.white : PAL.iron2);
+  p.rect(20, 5, 24, 10, O).rect(21, 6, 22, 8, PAL.wood1).box(21, 6, 22, 8, PAL.brass1);
+  gear(p, 32, 10, 3, 6, 0, { ...GEAR, mid: PAL.brass2 });
+  p.rect(24, 9, 3, 2, PAL.brass3).rect(37, 9, 3, 2, PAL.brass3);
+  for (const x of [9, 52]) p.ellipse(x, 10, 3, 3, O).ellipse(x, 10, 2, 2, f ? PAL.hot4 : '#4a4550').px(x - 1, 9, f ? PAL.white : PAL.iron2);
 };
 
 export const buildingPainters: Record<string, Painter> = {
   town_house_a: houseA, town_house_b: houseB, town_house_c: houseC,
-  town_clock: clock, town_furnace: furnace, town_switch: switchHut, town_monument: monument,
-  town_gate: gateDoor(false), town_gate_arch: gateArch(false), town_bossgate: gateDoor(true), town_bossgate_arch: gateArch(true),
+  town_furnace: furnace, town_switch: switchHut, town_monument: monument,
+  town_gate: gateDoor, town_gate_arch: gateArch,
 };

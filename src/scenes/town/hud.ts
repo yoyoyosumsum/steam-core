@@ -13,6 +13,7 @@ import { DEPTH } from './world';
 export class TownHud {
   private root: Phaser.GameObjects.Container;
   private guide: Phaser.GameObjects.Container | null = null;
+  private toast: Phaser.GameObjects.Container | null = null;
   constructor(private scene: Phaser.Scene) {
     this.root = scene.add.container(0, 0).setScrollFactor(0).setDepth(DEPTH.hud);
     this.refresh();
@@ -34,7 +35,28 @@ export class TownHud {
     });
     this.root.add(text(s, 126, 13, `修理 ${state.repairedCount}/${NPC_IDS.length}`, { color: '#f7dc86' }));
   }
-  setVisible(on: boolean): void { this.root.setVisible(on); this.guide?.setVisible(on); }
+  setVisible(on: boolean): void { this.root.setVisible(on); this.guide?.setVisible(on); this.toast?.setVisible(on); }
+  /** 足を止めない、右上のひとこと。読み終わるころに消える。長いときは真ん中あたりの空白で折る */
+  note(str: string): void {
+    const s = this.scene;
+    this.hideGuide();
+    this.toast?.destroy();
+    const t = text(s, 0, 0, str, { lineSpacing: 4 });
+    if (t.width > 380) {
+      const cuts = [...str].map((c, i) => (c === ' ' ? i : -1)).filter((i) => i > 0);
+      const at = cuts.reduce((m, i) => (Math.abs(i - str.length / 2) < Math.abs(m - str.length / 2) ? i : m), cuts[0]);
+      t.setText(`${str.slice(0, at)}\n${str.slice(at + 1)}`);
+    }
+    const w = Math.ceil(t.width / 2) * 2 + 28;
+    const h = t.text.includes('\n') ? 52 : 32;
+    const x = GAME_W - 8 - w;
+    t.setPosition(x + 14, 14);
+    const g = s.add.graphics();
+    drawPanel(g, x, 8, w, h, 'dark');
+    const box = s.add.container(0, 0, [g, t]).setScrollFactor(0).setDepth(DEPTH.hud);
+    this.toast = box;
+    s.tweens.add({ targets: box, alpha: 0, delay: 1800 + str.length * 70, duration: 400, onComplete: () => { box.destroy(); if (this.toast === box) this.toast = null; } });
+  }
   showGuide(): void {
     const s = this.scene;
     const w = 424;

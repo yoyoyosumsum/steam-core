@@ -26,7 +26,7 @@ export async function openWith(page: Page, query: string, seed?: Seed): Promise<
       if (sessionStorage.getItem('seeded')) return;
       sessionStorage.setItem('seeded', '1');
       localStorage.setItem(key, raw);
-    }, [SAVE_KEY, JSON.stringify({ version: 1, unlockedCores: ['CORE_1'], repairedNpcs: [], bossCleared: false, introSeen: true, seen: [], area: 'town', playerPos: null, playMs: 0, retries: 0, ...seed })] as const);
+    }, [SAVE_KEY, JSON.stringify({ version: 1, unlockedCores: ['CORE_1'], repairedNpcs: [], bossCleared: false, introSeen: true, seen: [], area: 'town', playerPos: null, field: { tower: 0, foundry: 0 }, playMs: 0, retries: 0, ...seed })] as const);
   }
   await page.goto(`./${query}`);
   await waitReady(page);
@@ -95,14 +95,14 @@ export async function playSolution(page: Page, steps: readonly SolutionStep[]): 
   for (const s of steps) await playStep(page, s);
 }
 
-/** 当たり判定を見て道順を出し、その角を順に歩く。target は相手のIDか、出口の行き先 */
-export async function walkPath(page: Page, target: string): Promise<void> {
+/** 当たり判定を見て道順を出し、その角を順に歩く。target は相手のID・出口の行き先・画素での位置 */
+export async function walkPath(page: Page, target: string | { x: number; y: number }): Promise<void> {
   const path = await page.evaluate((t) => {
     const G = window.__GAME__;
     const town = G.game.scene.getScene('Town') as any;
     const { player, targets, exits } = G.probe as any;
     const S = 8;
-    const goal = targets[t] ?? exits[t];
+    const goal = typeof t === 'string' ? targets[t] ?? exits[t] : t;
     const free = (x: number, y: number) => !town.world.blocked({ x: x - 9, y: y - 9, w: 18, h: 10 });
     const key = (x: number, y: number) => `${x},${y}`;
     const q: [number, number][] = [[0, 0]];
@@ -125,7 +125,7 @@ export async function walkPath(page: Page, target: string): Promise<void> {
     // 曲がり角だけ残す
     return [...pts.filter((p, n) => n > 0 && (n === pts.length - 1 || Math.sign(pts[n + 1].x - p.x) !== Math.sign(p.x - pts[n - 1].x) || Math.sign(pts[n + 1].y - p.y) !== Math.sign(p.y - pts[n - 1].y))), goal];
   }, target);
-  expect(path, `${target} への道が無い`).not.toBeNull();
+  expect(path, `${JSON.stringify(target)} への道が無い`).not.toBeNull();
   const { area: from, targets } = await probe(page);
   const left = async () => { const p = await probe(page); return p.scene !== 'Town' || !p.player || p.area !== from; };
   for (const pt of path!) {
@@ -139,12 +139,12 @@ export async function walkPath(page: Page, target: string): Promise<void> {
       await page.waitForFunction(([a, v, s, o]) => {
         const p = window.__GAME__.probe as any;
         return !p.player || p.area !== o || ((v as number) - p.player[a as string]) * (s as number) <= 1;
-      }, [axis, pt[axis], Math.sign(d), from] as const, { timeout: 8000, polling: 'raf' }).catch(() => {});
+      }, [axis, pt[axis], Math.sign(d), from] as const, { timeout: 20_000, polling: 'raf' }).catch(() => {});
       await page.keyboard.up(code);
     }
   }
   // 出口なら、着いた時点で暗転が始まっている
-  if (!targets[target]) return;
+  if (typeof target !== 'string' || !targets[target]) return;
   // 相手のほうを向く
   if ((await probe(page)).near !== target) await tap(page, 'ArrowUp');
   expect((await probe(page)).near, JSON.stringify(await probe(page))).toBe(target);

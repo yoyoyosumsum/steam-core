@@ -2,13 +2,15 @@
 import type { AreaId, CoreId, NpcDef, NpcId, Topic } from '../types';
 import { CORE_IDS, INITIAL_CORES } from '../data/cores';
 import { NPC_IDS, NPCS } from '../data/npcs';
-import { TOWN } from '../data/townMap';
+import type { Done } from '../data/areaTypes';
 
-const AREAS: readonly AreaId[] = ['cellar', 'bend', 'shaft', 'town'];
+const AREAS: readonly AreaId[] = ['cellar', 'bend', 'shaft', 'town', 'tower', 'alley', 'foundry', 'hall'];
+/** 街にいる相手（地下の灯り番のほか） */
+const TOWNSFOLK: readonly NpcId[] = NPC_IDS.filter((id) => id !== 'lantern');
 const TOPICS: readonly Topic[] = ['screen', 'solid', 'switch', 'retry'];
-/** いちどだけ起きること。Topic は教わったこと、lantern=灯り番を起こした snore=いびきに気づいた town=街に出た */
-export type SeenKey = Topic | 'lantern' | 'snore' | 'town';
-const SEEN: readonly SeenKey[] = [...TOPICS, 'lantern', 'snore', 'town'];
+/** いちどだけ起きること。Topic は教わったこと、lantern=灯り番を起こした snore=いびきに気づいた town=街に出た hall=大ボイラーの間に着いた */
+export type SeenKey = Topic | 'lantern' | 'snore' | 'town' | 'hall';
+const SEEN: readonly SeenKey[] = [...TOPICS, 'lantern', 'snore', 'town', 'hall'];
 
 export interface SaveData {
   version: 1;
@@ -20,6 +22,8 @@ export interface SaveData {
   area: AreaId;
   /** area の中での足元px */
   playerPos: { x: number; y: number } | null;
+  /** 仕掛けの進みぐあい。tower=登りきった歯車の壁の数(0〜3) foundry=とかした氷の数(0〜2) */
+  field: { tower: number; foundry: number };
   playMs: number;
   retries: number;
 }
@@ -27,8 +31,12 @@ export interface StorageLike { getItem(k: string): string | null; setItem(k: str
 
 const KEY = 'steam-core-save-v1';
 const fresh = (): SaveData => ({
-  version: 1, unlockedCores: [...INITIAL_CORES], repairedNpcs: [], bossCleared: false, introSeen: false, seen: [], area: 'cellar', playerPos: null, playMs: 0, retries: 0,
+  version: 1, unlockedCores: [...INITIAL_CORES], repairedNpcs: [], bossCleared: false, introSeen: false, seen: [], area: 'cellar', playerPos: null, field: { tower: 0, foundry: 0 }, playMs: 0, retries: 0,
 });
+
+/** 街が1枚だったころ（field が無いセーブ）の門の前は、いまの地図では8タイル南。それより北にいたなら、街の入口から歩きはじめる */
+const OLD_GATE_Y = 31 * 32;
+const moveTown = (d: SaveData): SaveData => (d.area === 'town' && d.playerPos ? { ...d, playerPos: d.playerPos.y > OLD_GATE_Y ? { x: d.playerPos.x, y: d.playerPos.y + 8 * 32 } : null } : d);
 
 const coresFrom = (npc: NpcDef): CoreId[] => [...npc.questions.map((q) => q.unlockAfter), npc.rewardCore].filter((c): c is CoreId => !!c);
 
@@ -50,6 +58,7 @@ function sanitize(raw: unknown): SaveData | null {
   const pick = <T extends string>(v: unknown, known: readonly T[]): T[] => (Array.isArray(v) ? known.filter((k) => v.includes(k)) : []);
   const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
   const pos = d.playerPos as { x?: unknown; y?: unknown } | null | undefined;
+  const field = typeof d.field === 'object' ? d.field as { tower?: unknown; foundry?: unknown } | null : null;
   const data: SaveData = {
     version: 1,
     unlockedCores: CORE_IDS.filter((c) => INITIAL_CORES.includes(c) || pick(d.unlockedCores, CORE_IDS).includes(c)),
@@ -59,10 +68,12 @@ function sanitize(raw: unknown): SaveData | null {
     seen: pick(d.seen, SEEN),
     area: pick([d.area], AREAS)[0] ?? 'cellar',
     playerPos: pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? { x: pos.x as number, y: pos.y as number } : null,
+    field: { tower: Math.min(3, Math.floor(num(field?.tower))), foundry: Math.min(2, Math.floor(num(field?.foundry))) },
     playMs: num(d.playMs),
     retries: num(d.retries),
   };
-  return d.area === undefined ? migrate(data) : data;
+  const known = d.area === undefined ? migrate(data) : data;
+  return field ? known : moveTown(known);
 }
 
 export class GameState {
@@ -113,7 +124,12 @@ export class GameState {
   }
   get repairedCount(): number { return this.data.repairedNpcs.length; }
   /** 0..1。街にいる機械のうち、直った割合 */
-  get townRestored(): number { return TOWN.npcs.filter((id) => this.isRepaired(id)).length / TOWN.npcs.length; }
+  get townRestored(): number { return TOWNSFOLK.filter((id) => this.isRepaired(id)).length / TOWNSFOLK.length; }
+  /** 登りきった歯車の壁の数。クロックを直していれば全部 */
+  get towerDone(): number { return this.isRepaired('clock') ? 3 : this.data.field.tower; }
+  /** とかした氷の数。ファーネスを直していれば全部 */
+  get foundryDone(): number { return this.isRepaired('furnace') ? 2 : this.data.field.foundry; }
+  done(d: Done): boolean { return d === 'ice1' ? this.foundryDone >= 1 : d === 'ice2' ? this.foundryDone >= 2 : this.isRepaired(d); }
   get bossReady(): boolean { return NPC_IDS.every((id) => this.isRepaired(id)); }
 
   private read(): SaveData | null {

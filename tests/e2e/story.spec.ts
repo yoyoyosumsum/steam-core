@@ -1,5 +1,6 @@
 // はじめからの導線と、モジュール不足の足止め
 import { NPCS } from '../../src/data/npcs';
+import { walkTo } from './field';
 import { advanceUntil, challenge, expect, openWith, playStep, probe, save, SAVE_KEY, scene, solveNpc, tap, test, texts, waitProbe, waitReady, waitScene, walkOut, walkPath } from './helpers';
 
 test('はじめから→小部屋で目覚める→L字の通路の灯り番を直す→縦の通路→街の門番', async ({ page }) => {
@@ -86,12 +87,13 @@ test('置き間違えると、やり直しかたを教わる。教わるのは�
   expect(await probe(page)).toMatchObject({ stuck: false, dialog: false, state: 'playing' });
 });
 
-test('前の版のセーブからでも、直した続きから遊べる', async ({ page }) => {
+test('街が1枚だったころのセーブからでも、直した続きから遊べる', async ({ page }) => {
   await page.addInitScript(([k, raw]) => localStorage.setItem(k, raw), [SAVE_KEY, JSON.stringify({ version: 1, unlockedCores: ['CORE_1', 'CORE_2'], repairedNpcs: ['boiler'], bossCleared: false, introSeen: true, playerPos: { x: 733, y: 798 }, playMs: 5, retries: 1 })] as const);
   await openWith(page, '?scene=Town');
-  await waitProbe(page, (p) => p.area === 'town' && p.near === 'valve' && p.gateOpen);
-  await challenge(page);
-  expect((await probe(page)).npcId).toBe('valve');
+  // そのころの立ち位置は、いまの街には無い。街の入口から、開いた門をくぐって先へ進める
+  await waitProbe(page, (p) => p.area === 'town' && p.gateOpen && !p.busy);
+  expect([...(await probe(page)).repaired].sort()).toEqual(['boiler', 'lantern']);
+  await walkTo(page, 31.5, 31);
 });
 
 test('モジュールが足りないNPCには挑めず「まだモジュールが足りていないようだ」と出る', async ({ page }) => {
@@ -123,7 +125,7 @@ test('つづきから: セーブした進行で街に戻れる', async ({ page }
   expect([...(await probe(page)).repaired].sort()).toEqual(['boiler', 'lantern']);
 });
 
-test('全員直すと街の奥でボスに挑め、導入会話を経て攻撃ターンが始まる', async ({ page }) => {
+test('全員直すと大ボイラーの間でボスに挑め、導入会話を経て攻撃ターンが始まる', async ({ page }) => {
   await openWith(page, '?scene=Town&warpTo=boss', { repairedNpcs: ['lantern', 'boiler', 'valve', 'spark', 'clock', 'furnace'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] });
   await waitScene(page, 'Town');
   await advanceUntil(page, (p) => p.scene === 'Boss', { timeout: 60_000 });
@@ -132,9 +134,13 @@ test('全員直すと街の奥でボスに挑め、導入会話を経て攻撃�
   expect(await probe(page)).toMatchObject({ bossHp: 320, playerHp: 100, blueprint: 0 });
 });
 
-test('まだ直していないNPCがいる間は、ボス戦に入れない', async ({ page }) => {
-  await openWith(page, '?scene=Town&warpTo=boss', { repairedNpcs: ['lantern', 'boiler', 'valve', 'spark', 'clock'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] });
+test('まだ直していないNPCがいる間は、機関車が動かず、ボス戦に入れない', async ({ page }) => {
+  await openWith(page, '?scene=Town&warpTo=loco', { repairedNpcs: ['lantern', 'boiler', 'valve', 'spark', 'clock'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] });
   await waitScene(page, 'Town');
-  for (let i = 0; i < 25; i++) { await tap(page, 'KeyX'); await page.waitForTimeout(120); }
-  expect(await scene(page)).toBe('Town');
+  await walkTo(page, 9, 34.4);
+  await tap(page, 'ArrowUp');
+  const seen: string[] = [];
+  for (let i = 0; i < 25; i++) { await tap(page, 'KeyX'); await page.waitForTimeout(120); seen.push(await texts(page, 'Town')); }
+  expect(seen.join('\n')).toContain('釜');
+  expect(await probe(page)).toMatchObject({ scene: 'Town', area: 'town', choosing: false });
 });

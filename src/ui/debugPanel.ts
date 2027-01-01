@@ -24,7 +24,7 @@ const TUNABLES: Record<string, Obj> = {
 /** ボスは dialogue 等も持つので、触る項目だけを挙げる */
 const ONLY: Record<string, string[]> = { giant: ['hp', 'playerHp'] };
 const GROUP_LABEL: Record<string, string> = {
-  puzzle: '通常戦', boss: 'ボス戦（攻撃ターン）', defense: 'ボス戦（守備モード）', input: '操作の連続入力', town: '街', giant: 'HP（次の戦闘から）',
+  puzzle: '通常戦', boss: 'ボス戦（攻撃ターン）', defense: 'ボス戦（守備モード）', input: '操作の連続入力', town: '街', field: '街の仕掛け', giant: 'HP（次の戦闘から）',
 };
 /** 表示名・最小・最大・刻み。ここに無い項目も自動で出る */
 const META: Record<string, [label: string, min: number, max: number, step: number]> = {
@@ -49,6 +49,21 @@ const META: Record<string, [label: string, min: number, max: number, step: numbe
   'defense.coolBonusMaxMs': ['延長の上限 ms', 0, 20000, 500],
   'input.dasMs': ['連続入力の開始 ms', 60, 400, 5],
   'input.arrMs': ['連続入力の間隔 ms', 10, 150, 5],
+  'field.pipeHoldMs': ['広場: 格子に乗って飛ぶまで ms', 0, 1500, 20],
+  'field.pipeFlyMs': ['広場: 飛んでいる時間 ms', 200, 2000, 10],
+  'field.gearQuarterMs': ['時計塔: 四分の一回転 ms', 400, 3000, 20],
+  'field.gearHeatQuarters': ['時計塔: 熱の上限（四分の一回転いくつ分）', 2, 12, 0.1],
+  'field.shockMs': ['配電街: しびれる時間 ms', 0, 2000, 20],
+  'field.shockSafeMs': ['配電街: しびれた後の無敵 ms', 0, 3000, 50],
+  'field.steamSpeed': ['溶鉱炉: 蒸気の速さ タイル/秒', 0.5, 8, 0.1],
+  'field.steamGapMs': ['溶鉱炉: 蒸気の間隔 ms', 400, 4000, 10],
+  'field.steamGapShrinkMs': ['溶鉱炉: 受けるたびに縮む間隔 ms', 0, 200, 5],
+  'field.steamGapFloorMs': ['溶鉱炉: 間隔の下限 ms', 300, 3000, 10],
+  'field.steamGapFloorAllMs': ['溶鉱炉: 3本そろった後の下限 ms', 300, 3000, 10],
+  'field.steamFarMs': ['溶鉱炉: 端から端へのとき足す ms', 0, 1500, 10],
+  'field.fireGrow': ['溶鉱炉: 1発の間に広がる火 タイル', 0, 2, 0.05],
+  'field.firePush': ['溶鉱炉: 当たると戻る火 タイル', 0, 3, 0.05],
+  'field.lidReach': ['溶鉱炉: ふたの幅（片側）タイル', 0.3, 2, 0.02],
   'town.walkSpeed': ['歩く速さ', 40, 400, 2],
   'town.runRate': ['走る倍率', 1, 4, 0.1],
   'giant.hp': ['ボスHP', 20, 2000, 10],
@@ -220,13 +235,13 @@ export function installDebugPanel(game: Phaser.Game): void {
   }
 
   const warpSection = (): Child[] => [
-    row(btn('タイトル', () => warp(SCENES.title)), btn('地下の小部屋', () => town('start')), btn('街の入口', () => town('gate')), btn('オープニング', () => warp(SCENES.town, { intro: true } satisfies TownData)), btn('エンディング', () => warp(SCENES.ending))),
+    row(btn('タイトル', () => warp(SCENES.title)), btn('地下の小部屋', () => town('start')), btn('街の入口', () => town('gate')), btn('機関車', () => town('loco')), btn('時計塔', () => town('tower')), btn('配電街', () => town('alley')), btn('溶鉱炉', () => town('foundry')), btn('オープニング', () => warp(SCENES.town, { intro: true } satisfies TownData)), btn('エンディング', () => warp(SCENES.ending))),
     h('NPC（街で目の前へ ／ 問題へ直行）'),
     ...NPC_IDS.map((id) => el('div', { className: 'npc' },
       el('span', { textContent: NPCS[id].name }), btn('街', () => town(id)),
       ...NPCS[id].questions.map((_, q) => btn(`Q${q + 1}`, () => warp(SCENES.puzzle, { npcId: id, question: q } satisfies PuzzleData))))),
     h('ボス'),
-    row(btn('街（ボス前）', () => town('boss')),
+    row(btn('大ボイラーの間', () => town('boss')),
       btn('最初から', () => warp(SCENES.boss, { bossId: 'giant' } satisfies BossData)),
       btn('攻撃ターン', () => warp(SCENES.boss, { bossId: 'giant', skipIntro: true, startPhase: 'attack' } satisfies BossData)),
       btn('守備モード', () => warp(SCENES.boss, { bossId: 'giant', skipIntro: true, startPhase: 'defense' } satisfies BossData))),
@@ -237,6 +252,9 @@ export function installDebugPanel(game: Phaser.Game): void {
     row(...CORE_IDS.map((id) => toggleBtn(`${CORES[id].name} ${CORES[id].nick}`, () => state.hasCore(id), (v) => mutate(() => { if (v) state.unlockCore(id); else state.lockCore(id); })))),
     h('修理済みのNPC'),
     row(...NPC_IDS.map((id) => toggleBtn(NPCS[id].name, () => state.isRepaired(id), (v) => mutate(() => state.setRepaired(id, v))))),
+    h('街の仕掛け（登った歯車の壁 ／ とかした氷）'),
+    row(...[0, 1, 2, 3].map((n) => toggleBtn(`壁${n}`, () => state.data.field.tower === n, () => mutate(() => { state.data.field.tower = n; }))),
+      ...[0, 1, 2].map((n) => toggleBtn(`氷${n}`, () => state.data.field.foundry === n, () => mutate(() => { state.data.field.foundry = n; })))),
     h('まとめて'),
     row(btn('モジュールを全部解放', () => mutate(() => CORE_IDS.forEach((c) => state.unlockCore(c)))),
       btn('全員直す', () => mutate(() => NPC_IDS.forEach((n) => state.completeNpc(NPCS[n])))),

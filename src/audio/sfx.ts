@@ -51,6 +51,10 @@ export const SFX: Record<SfxKey, (s: Sfx) => void> = {
     s.noise({ type: 'lowpass', f: [160, 90], q: 1, d: 1.8, v: 1.5, a: 0.35, hold: 0.6 });
     s.tone({ f: [44, 36], d: 1.8, v: 0.55, a: 0.3, hold: 0.6 }); s.tone({ type: 'sawtooth', f: [55, 47], d: 1.7, v: 0.22, a: 0.3, hold: 0.5, lp: 320 });
   },
+  whistle: (s) => {
+    for (const [f, v] of [[587, 0.3], [740, 0.26], [880, 0.2]] as const) s.tone({ type: 'pulse25', f: [f * 0.94, f], d: 0.42, v, a: 0.03, lp: 2600 });
+    s.noise({ f: [2600, 3400], q: 0.8, d: 0.4, v: 0.3, a: 0.02 });
+  },
   lamp: (s) => { s.noise({ f: 5200, q: 3, d: 0.03, v: 0.3 }); s.tone({ type: 'triangle', f: [700, 1400], d: 0.09, v: 0.22 }); s.tone({ f: N.Fs6, d: 0.5, v: 0.14, at: 0.07 }); },
 
   // ---- パズル
@@ -132,7 +136,7 @@ const VOICES: Record<VoiceId, Voice> = {
  */
 export const SFX_LEVEL: Record<SfxKey, number> = {
   cursor: 6.74, confirm: 3.82, cancel: 8.7, error: 0.91, pause: 1.61,
-  step: 5.69, interact: 2.85, steam: 0.89, repair: 0.65, gate: 0.53, rumble: 0.54, lamp: 1.66,
+  step: 5.69, interact: 2.85, steam: 0.89, repair: 0.65, gate: 0.53, rumble: 0.54, lamp: 1.66, whistle: 1,
   move: 11.65, rotate: 6.03, switch: 5.34, land: 4.05, harddrop: 1.01, retry: 3.02, clear: 1.16, npcClear: 0.49, unlock: 1.26, fail: 1.48,
   release: 1.98, releasePerfect: 1.02, hit: 2.13, hitPerfect: 1.1, tick: 4.08, timeup: 0.72, turn: 1.23, block: 6.65, hurt: 2.41, zap: 3.94, cool: 0.88, warn: 1.8, bossDown: 0.65,
 };

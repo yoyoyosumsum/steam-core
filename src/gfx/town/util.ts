@@ -49,6 +49,26 @@ export class Buf {
   }
 }
 
+/** 小石を敷いた路面。rowH段ごとに幅のゆらぐ石を並べる */
+export function stones(x: number, y: number, rowH: number, w: number, tones: readonly string[], gap: string, hi: string, lo: string, seed: number): string {
+  const r = Math.floor(y / rowH);
+  const ly = y - r * rowH;
+  const off = Math.floor(h2(r, 7, seed) * w);
+  const xx = x + off + 1000 * w;
+  const c = Math.floor(xx / w);
+  const jl = h2(c, r, seed + 1) > 0.6 ? 1 : 0;
+  const jr = h2(c + 1, r, seed + 1) > 0.6 ? 1 : 0;
+  const lx = xx - c * w - jl;
+  const len = w - 1 + jr - jl;
+  if (ly === rowH - 1 || lx < 0 || lx >= len) return gap;
+  const corner = (lx === 0 || lx === len - 1) && (ly === 0 || ly === rowH - 2);
+  if (corner) return gap;
+  const v = h2(c, r, seed + 2);
+  if (ly === 0) return v > 0.35 ? hi : tones[0];
+  if (ly === rowH - 2 || lx === len - 1) return lo;
+  return tones[Math.floor(v * tones.length)];
+}
+
 export interface BrickColors { gap: string; tones: readonly string[]; hi: string }
 /** 煉瓦の1ドット色。x,y は通し座標 */
 export function brickAt(x: number, y: number, c: BrickColors, seed = 0, bw = 8, bh = 4): string {

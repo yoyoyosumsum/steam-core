@@ -5,23 +5,29 @@ import { audio } from '../audio/index';
 import { CORES } from '../data/cores';
 import { NEED_CORE_TEXT, NPC_IDS, NPCS } from '../data/npcs';
 import { AREAS, NPC_POS, resolveSpawn, talkSpot } from '../data/areas';
-import type { AreaDef, ExitDef, TileRect } from '../data/areaTypes';
-import { BOSS_ASLEEP, BOSS_AWAKE, CELEBRATE, TOWN_FIRST_LINES } from '../data/townMap';
+import type { AreaDef, ExitDef } from '../data/areaTypes';
+import { FROZEN_LINES } from '../data/districtMaps';
+import { GEAR_WALLS, MAZES } from '../data/fields';
+import { BOSS_ASLEEP, BOSS_AWAKE, CELEBRATE, GUEST_LINES, HALL_LINES, LOCO_CHECK, LOCO_READY, STEAM_LINES, TOWN_FIRST_LINES } from '../data/townMap';
 import { SNORE_LINES } from '../data/tunnelMap';
 import { bus, setProbe } from '../systems/debug';
 import { input } from '../systems/input';
 import { fadeIn, goto, isTransitioning } from '../systems/transition';
 import { DialogBox } from '../ui/dialogBox';
 import type { CoreId, DialogLine, NpcId } from '../types';
-import { coreGet, encounter, follow, intro, openGate, repairScene, rouse, wakeBoss, type Stage } from './town/cutscenes';
+import { coreGet, departLoco, dropBridge, encounter, follow, intro, openGate, repairScene, rouse, wakeBoss, type Stage } from './town/cutscenes';
+import { GearGimmick } from './town/gimmicks/gears';
+import { HearthGimmick } from './town/gimmicks/hearth';
+import { MazeGimmick } from './town/gimmicks/maze';
+import type { FieldCtx, FieldTarget, Gimmick } from './town/gimmicks/types';
+import { WireGimmick } from './town/gimmicks/wires';
 import { Hero } from './town/hero';
 import { PauseMenu, TownHud } from './town/hud';
-import { DEPTH, TownWorld, type Rect } from './town/world';
+import { DEPTH, toPx, TownWorld, type Rect } from './town/world';
 
-type Target = { kind: 'npc'; id: NpcId } | { kind: 'boss' } | { kind: 'examine'; id: string };
+type Target = { kind: 'npc'; id: NpcId } | { kind: 'boss' } | { kind: 'examine'; id: string } | { kind: 'steam'; id: string } | ({ kind: 'field' } & FieldTarget);
 const keyOf = (t: Target): string => (t.kind === 'boss' ? 'boss' : t.id);
 const narr = (text: string): DialogLine => ({ who: 'narr', text });
-const toPx = (r: TileRect): Rect => ({ x: r.x * TILE, y: r.y * TILE, w: r.w * TILE, h: r.h * TILE });
 /** 出口に足を踏み入れたところ。出口の枠は画面の外まであるので、奥まで歩かなくても移れる */
 const exitEdge = ({ at, dir }: ExitDef): { x: number; y: number } => {
   const r = toPx(at);
@@ -40,7 +46,21 @@ const nextTalk = (key: string, n: number): number => {
   return i % n;
 };
 
-/** 歩ける場所ぜんぶ（地下の小部屋・L字の通路・縦の通路・街）を受け持つ。場所を移るたびに作り直す */
+/** 場所ごとの仕掛け */
+const gimmicksFor = (area: AreaDef, ctx: FieldCtx): Gimmick[] => {
+  if (area.id === 'town') return MAZES.map((m, i) => new MazeGimmick(ctx, m, `maze${i + 1}`));
+  if (area.id === 'tower') return GEAR_WALLS.map((w, i) => new GearGimmick(ctx, w, i));
+  if (area.id === 'alley') return [new WireGimmick(ctx)];
+  if (area.id === 'foundry') return [new HearthGimmick(ctx)];
+  return [];
+};
+/** 作る側の近道で相手の前へ飛んだときは、そこまでの仕掛けを済ませた扱いにする */
+const passFields = (to: TownData['warpTo']): void => {
+  if (to === 'clock') state.data.field.tower = 3;
+  if (to === 'furnace') state.data.field.foundry = 2;
+};
+
+/** 歩ける場所ぜんぶ（地下3か所・街の5か所）を受け持つ。場所を移るたびに作り直す */
 export class TownScene extends Phaser.Scene {
   private area!: AreaDef;
   private world!: TownWorld;
@@ -52,15 +72,20 @@ export class TownScene extends Phaser.Scene {
   private busy = false;
   private near: Target | null = null;
   private confettiAcc = 0;
+  private gimmicks: Gimmick[] = [];
+  /** 全員直ったあとで、3体が機関車のそばに集まっている */
+  private gathered = false;
 
   constructor() { super(SCENES.town); }
 
   create(data: TownData): void {
     this.busy = false;
     this.near = null;
+    passFields(data.warpTo);
     const at = resolveSpawn(data, state.data);
     this.area = AREAS[at.area];
-    this.world = new TownWorld(this, this.area);
+    this.gathered = state.bossReady && data.result?.type !== 'npcCleared' && !(data.warpTo && data.warpTo in NPCS);
+    this.world = new TownWorld(this, this.area, this.gathered);
     this.cameras.main.setBounds(0, 0, this.world.w, this.world.h).setBackgroundColor('#0b0a0d');
     this.hero = new Hero(this, this.world, at.x, at.y);
     this.hero.stop(at.dir);
@@ -69,20 +94,29 @@ export class TownScene extends Phaser.Scene {
     this.pauseMenu = new PauseMenu(this, () => { this.busy = true; this.persist(); audio.stopBgm(300); goto(this, SCENES.title); });
     this.bubble = this.add.image(0, 0, 'town_bubble', 0).setOrigin(0.5, 1).setDepth(DEPTH.over).setVisible(false);
     follow(this.stage);
-    const off = bus.on('stateChanged', () => { this.world.refresh(); this.hud.refresh(); });
+    this.gimmicks = gimmicksFor(this.area, {
+      scene: this, world: this.world, hero: this.hero,
+      note: (t) => this.hud.note(t),
+      ask: (prompt, options) => { this.placeDialog(); return this.dialog.choose(narr(prompt), options); },
+      save: () => this.persist(),
+    });
+    const off = bus.on('stateChanged', () => { this.world.refresh(); this.hud.refresh(); this.gimmicks.forEach((g) => g.refresh()); });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
 
     setProbe('Town', () => ({
       area: this.area.id,
       player: { x: Math.round(this.hero.x), y: Math.round(this.hero.y) },
       busy: this.busy || this.dialog.busy || this.pauseMenu.open,
+      dir: this.hero.dir,
+      holding: this.holding,
+      field: this.gimmicks.map((g) => g.probe()),
       near: this.near ? keyOf(this.near) : null,
       repaired: [...state.data.repairedNpcs],
       gateOpen: this.world.gateOpen,
-      bossGateOpen: this.world.bossGateOpen,
+      bossReady: state.bossReady,
       choosing: this.dialog.choosing,
       headLight: Math.round(this.world.headLight * 100) / 100,
-      targets: Object.fromEntries([...this.area.npcs, ...(this.area.isTown ? ['boss' as const] : [])].map((id) => [id, talkSpot(id)])),
+      targets: Object.fromEntries([...this.world.crew, ...(this.world.boss ? ['boss' as const] : [])].map((id) => [id, this.spotOf(id)])),
       exits: Object.fromEntries(this.area.exits.map((e) => [e.id, { ...exitEdge(e), dir: e.dir }])),
     }));
 
@@ -94,22 +128,32 @@ export class TownScene extends Phaser.Scene {
     if (data.intro && !data.warpTo) void this.run(async () => { await this.playIntro(); });
     else if (r?.type === 'npcCleared') void this.run(() => this.onCleared(r.npcId, r.retriesUsed));
     else if (r?.type === 'npcFailed') void this.run(() => this.onFailed(r.npcId));
-    else if (moved && this.area.isTown && state.see('town')) void this.run(async () => { this.persist(); await this.say(TOWN_FIRST_LINES); });
+    else if (moved && this.area.id === 'town' && state.see('town')) void this.run(async () => { this.persist(); await this.say(TOWN_FIRST_LINES); });
+    else if (moved && this.area.id === 'hall' && state.see('hall')) void this.run(async () => { this.persist(); await this.say(HALL_LINES); });
     else if (!state.repairedCount && !data.result) this.hud.showGuide();
   }
 
   update(_t: number, dt: number): void {
     this.pauseMenu.update();
     const free = !this.busy && !this.dialog.busy && !this.pauseMenu.open && !isTransitioning(this);
+    // 仕掛けは、会話のあいだも動きつづける。止まるのはポーズだけ
+    for (const g of this.gimmicks) g.update(this.pauseMenu.open ? 0 : dt, free);
     if (free) {
-      this.hero.update(dt);
-      this.near = this.findTarget();
-      const exit = this.area.exits.find((e) => this.inside(toPx(e.at)));
-      if (exit) return this.leave(exit);
+      if (this.holding) this.near = null;
+      else {
+        this.hero.update(dt);
+        this.near = this.findTarget();
+        const exit = this.area.exits.find((e) => this.inside(toPx(e.at)));
+        if (exit) return this.leave(exit);
+      }
       if (input.anyPressed('a', 'y') && this.near) { this.hud.hideGuide(); void this.run(() => this.interact(this.near!)); }
       else if (input.pressed('start')) { this.hero.stop(); this.pauseMenu.show(); input.flush(); }
     }
+    if (!this.holding && this.gimmicks.every((g) => g.safe)) this.hero.safe = { x: this.hero.x, y: this.hero.y };
     this.hero.sync();
+    const fix = this.gimmicks.map((g) => g.frame?.()).find((f) => f);
+    const { x, y } = this.hero.sprite;
+    this.cameras.main.setFollowOffset(fix?.x === undefined ? 0 : x - fix.x, fix?.y === undefined ? 40 : y - fix.y);
     const show = free && !!this.near;
     this.bubble.setVisible(show);
     if (show) this.bubble.setPosition(...this.bubblePos(this.near!)).setFrame(Math.floor(this.time.now / 260) % 2);
@@ -119,11 +163,18 @@ export class TownScene extends Phaser.Scene {
 
   /** 目印は、機械なら相手の頭上、調べものなら自分の頭上 */
   private bubblePos(t: Target): [number, number] {
-    if (t.kind === 'npc') return [NPC_POS[t.id].x * TILE, NPC_POS[t.id].y * TILE - 82];
+    if (t.kind === 'npc') { const p = this.world.spots[t.id]!; return [p.x * TILE, p.y * TILE - 82]; }
+    if (t.kind === 'field') return [Math.round(t.x), Math.round(t.y)];
     if (t.kind === 'boss') return [NPC_POS.boss.x * TILE, NPC_POS.boss.y * TILE - 142];
     return [Math.round(this.hero.x), Math.round(this.hero.y) - 50];
   }
 
+  private get holding(): boolean { return this.gimmicks.some((g) => g.holding); }
+  /** 話しかけるときの立ち位置 */
+  private spotOf(id: NpcId | 'boss'): { x: number; y: number } {
+    const p = id === 'boss' ? null : this.world.spots[id];
+    return p ? { x: Math.round(p.x * TILE), y: Math.round(p.y * TILE) + 24 } : talkSpot(id);
+  }
   private get stage(): Stage { return { scene: this, world: this.world, hero: this.hero, dialog: this.dialog }; }
 
   /** 会話や演出のあいだ操作を止める */
@@ -159,7 +210,8 @@ export class TownScene extends Phaser.Scene {
 
   private persist(): void {
     state.data.area = this.area.id;
-    state.data.playerPos = { x: Math.round(this.hero.x), y: Math.round(this.hero.y) };
+    const at = this.gimmicks.every((g) => g.safe) ? this.hero : this.hero.safe;
+    state.data.playerPos = { x: Math.round(at.x), y: Math.round(at.y) };
     state.save();
   }
 
@@ -170,23 +222,45 @@ export class TownScene extends Phaser.Scene {
     const f = { up: [0, -26], down: [0, 14], left: [-20, -5], right: [20, -5] }[dir];
     const probe: Rect = { x: x + f[0] - 12, y: y + f[1] - 12, w: 24, h: 24 };
     const hit = (r: Rect) => probe.x < r.x + r.w && probe.x + probe.w > r.x && probe.y < r.y + r.h && probe.y + probe.h > r.y;
-    const npcs: [Target, Rect][] = this.area.npcs.map((id) => [{ kind: 'npc', id }, { x: NPC_POS[id].x * TILE - 24, y: NPC_POS[id].y * TILE - 18, w: 48, h: 20 }]);
-    if (this.area.isTown) npcs.push([{ kind: 'boss' }, { x: NPC_POS.boss.x * TILE - 60, y: NPC_POS.boss.y * TILE - 50, w: 120, h: 50 }]);
+    for (const g of this.gimmicks) { const t = g.target(); if (t) return { kind: 'field', ...t }; }
+    const npcs: [Target, Rect][] = this.world.crew.map((id) => { const p = this.world.spots[id]!; return [{ kind: 'npc', id }, { x: p.x * TILE - 24, y: p.y * TILE - 18, w: 48, h: 20 }]; });
+    if (this.world.boss) npcs.push([{ kind: 'boss' }, { x: NPC_POS.boss.x * TILE - 60, y: NPC_POS.boss.y * TILE - 50, w: 120, h: 50 }]);
     const faced = npcs.find(([, r]) => hit(r));
     if (faced) return faced[0];
     // ぴったり向いていなくても、すぐそばにいる機械には話しかけられる
     const close = npcs.find(([, r]) => x > r.x - 18 && x < r.x + r.w + 18 && y > r.y - 6 && y < r.y + r.h + 24);
-    const ex = this.area.examines.find((e) => (e.id !== 'shutter' || !this.world.bossGateOpen) && hit(toPx(e.at)));
-    return ex ? { kind: 'examine', id: ex.id } : close ? close[0] : null;
+    const ex = this.area.examines.find((e) => hit(toPx(e.at)));
+    if (ex) return { kind: 'examine', id: ex.id };
+    if (close) return close[0];
+    return this.area.steams?.some((s) => !state.done(s.until) && hit(toPx(s.at))) ? { kind: 'steam', id: 'steam' } : null;
   }
 
   private async interact(t: Target): Promise<void> {
     if (t.kind === 'npc') return this.talkNpc(t.id);
     if (t.kind === 'boss') return this.talkBoss();
+    if (t.kind === 'field') return t.use();
+    if (t.kind === 'steam') { audio.sfx('cursor'); return this.say(STEAM_LINES); }
+    if (t.id === 'loco') return this.boardLoco();
     const e = this.area.examines.find((d) => d.id === t.id)!;
     const set = e.later && state.repairedCount >= e.later.repaired ? e.later.lines : e.lines;
     audio.sfx('cursor');
     await this.say(set[nextTalk(`${e.id}:${set === e.lines ? 0 : 1}`, set.length)]);
+  }
+
+  /** 機関車。直した相手のぶんだけ用意がととのい、全員そろうと大ボイラーまで乗っていける */
+  private async boardLoco(): Promise<void> {
+    audio.sfx('cursor');
+    const e = this.area.examines.find((d) => d.id === 'loco')!;
+    if (!state.bossReady) {
+      await this.say(e.lines[nextTalk('loco', e.lines.length)]);
+      return this.say(narr(`＊ ${LOCO_CHECK.map((c) => (state.isRepaired(c.id) ? c.done : c.yet)).join('\n　 ')}`));
+    }
+    this.placeDialog();
+    if ((await this.dialog.choose(LOCO_READY, ['乗る', 'まだ やめておく'])) !== 0) return;
+    this.persist();
+    await departLoco(this.stage);
+    goto(this, SCENES.town, { area: 'hall', entry: 'bottom' } satisfies TownData, { ms: 300 });
+    await new Promise(() => {});
   }
 
   /** 主人公が画面の下寄りにいるときは、会話箱を上に出す */
@@ -206,9 +280,12 @@ export class TownScene extends Phaser.Scene {
       const spr = this.world.npcs[id]!;
       this.tweens.add({ targets: spr, y: spr.y - 6, duration: 90, yoyo: true });
       if (state.data.bossCleared) return this.say(CELEBRATE[id]);
+      const guest = this.gathered && GUEST_LINES[id];
+      if (guest) return this.say(guest);
       const { after } = npc.dialogue;
       return this.say(after[nextTalk(id, after.length)]);
     }
+    if (id === 'furnace' && !state.done('ice2')) return this.say(FROZEN_LINES);
     if (npc.dialogue.wake) await this.wakeUp(id);
     else await this.say(npc.dialogue.broken);
     const missing = state.missingCores(npc);
@@ -273,7 +350,7 @@ export class TownScene extends Phaser.Scene {
 
   private async onCleared(id: NpcId, retriesUsed: number): Promise<void> {
     const npc = NPCS[id];
-    const spot = talkSpot(id);
+    const spot = this.spotOf(id);
     this.hero.place(spot.x, spot.y, 'up');
     if (npc.dialogue.wake) this.world.doze(id, false);
     follow(this.stage);
@@ -285,6 +362,7 @@ export class TownScene extends Phaser.Scene {
     const midBattle = new Set<CoreId>(npc.questions.map((q) => q.unlockAfter).filter((c): c is CoreId => !!c));
 
     await repairScene(this.stage, id);
+    this.gimmicks.forEach((g) => g.refresh());
     await this.say(npc.dialogue.repaired);
     for (const c of gained) {
       if (midBattle.has(c)) {
@@ -293,6 +371,7 @@ export class TownScene extends Phaser.Scene {
       } else await coreGet(this.stage, c);
     }
     if (id === 'boiler') { await openGate(this.stage); follow(this.stage); }
+    if (id === 'valve') { await dropBridge(this.stage); follow(this.stage); }
     if (!wasReady && state.bossReady && !state.data.bossCleared) { await wakeBoss(this.stage); follow(this.stage); }
   }
 

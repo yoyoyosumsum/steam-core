@@ -16,15 +16,22 @@ export class Hero {
   private shadow: Phaser.GameObjects.Ellipse;
   dir: Dir = 'up';
   moving = false;
+  /** 宙に浮いている高さpx（影は地面に残る） */
+  lift = 0;
+  /** 最後に、ふつうに歩いていた場所。仕掛けの途中でやめても、ここから続けられる */
+  safe: { x: number; y: number };
   private stepAcc = 0;
 
   constructor(private scene: Phaser.Scene, private world: TownWorld, public x: number, public y: number) {
     this.shadow = scene.add.ellipse(x, y, 24, 10, 0x17131a, 0.36).setDepth(DEPTH.shadow + 1);
     this.sprite = scene.add.sprite(x, y, 'hero', 12).setOrigin(0.5, 1);
+    this.safe = { x, y };
     this.sync();
   }
 
   place(x: number, y: number, dir: Dir = this.dir): void { this.x = x; this.y = y; this.stop(dir); }
+  /** 床に運ばれる。ぶつかる先へは動かない */
+  push(dx: number, dy: number): void { if (this.free(this.x + dx, this.y + dy)) { this.x += dx; this.y += dy; } }
   stop(dir: Dir = this.dir): void {
     this.dir = dir;
     this.moving = false;
@@ -75,7 +82,7 @@ export class Hero {
     }
   }
   sync(): void {
-    this.sprite.setPosition(Math.round(this.x), Math.round(this.y) + 2).setDepth(DEPTH.actor + this.y);
+    this.sprite.setPosition(Math.round(this.x), Math.round(this.y - this.lift) + 2).setDepth(DEPTH.actor + this.y + (this.lift ? 40 : 0));
     this.shadow.setPosition(Math.round(this.x), Math.round(this.y) - 1);
   }
 }

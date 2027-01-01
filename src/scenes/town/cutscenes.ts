@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_H, GAME_W, TILE } from '../../config';
 import { CORES } from '../../data/cores';
-import { NPC_POS } from '../../data/areas';
-import { BOSS_GATE, BOSS_WAKE_LINES, GATE } from '../../data/townMap';
+import { BOSS_WAKE_LINES, GATE } from '../../data/townMap';
 import { INTRO_CARDS, INTRO_LINES } from '../../data/tunnelMap';
 import { audio } from '../../audio/index';
 import { debug } from '../../systems/debug';
@@ -213,36 +212,92 @@ export async function openGate(s: Stage): Promise<void> {
   await wait(scene, 450);
 }
 
-/** 全員そろった。地鳴り、停電、北のシャッターが開き、大ボイラーが目を開ける */
+/** 水路の橋が下りる */
+export async function dropBridge(s: Stage): Promise<void> {
+  await pan(s.scene, 20 * TILE, 13 * TILE, 650);
+  await s.world.dropBridges();
+  await wait(s.scene, 350);
+}
+
+/** 全員そろった。地鳴りのあと、機関車が汽笛で呼ぶ。どの場所にいても起きる */
 export async function wakeBoss(s: Stage): Promise<void> {
-  const { scene, world, hero } = s;
-  const boss = world.boss!;
+  const { scene, hero } = s;
   const cam = scene.cameras.main;
   await wait(scene, 500);
   audio.stopBgm(500);
   audio.sfx('rumble');
   cam.shake(1300, 0.012);
-  hero.stop('up');
+  hero.stop('down');
   const bg = black(scene, 0, 0x14060a);
   await tween(scene, { targets: bg, alpha: 0.75, duration: 220, yoyo: true, repeat: 2 });
   bg.destroy();
   s.dialog.setBoxY(234);
-  await s.dialog.say(BOSS_WAKE_LINES);
-  await pan(scene, (BOSS_GATE.x + 2) * TILE, (BOSS_GATE.y + 2) * TILE, 1100);
-  audio.sfx('gate');
-  cam.shake(1000, 0.006);
-  for (let f = 1; f <= 3; f++) { await wait(scene, 320); world.setBossGate(f); world.burst((BOSS_GATE.x + 2) * TILE, (BOSS_GATE.y + 3) * TILE, 6, 70); }
-  await pan(scene, NPC_POS.boss.x * TILE, (NPC_POS.boss.y - 1.4) * TILE, 900);
-  await wait(scene, 350);
-  for (const [f, ms] of [[1, 80], [0, 220], [1, 80], [0, 320]] as const) { boss.setFrame(f); if (f) audio.sfx('warn', { volume: 0.5 }); await wait(scene, ms); }
-  boss.setFrame(1);
-  audio.sfx('rumble');
-  cam.shake(900, 0.014);
-  cam.flash(200, 255, 80, 40);
-  world.burst(boss.x, boss.y - 30, 20, 110);
-  await tween(scene, { targets: world.mood, alarm: 1, duration: 900 });
-  await wait(scene, 500);
-  await pan(scene, hero.sprite.x, hero.sprite.y - 40, 1000);
+  await s.dialog.say(BOSS_WAKE_LINES.slice(0, 1));
+  for (const ms of [260, 620]) { audio.sfx('whistle'); await wait(scene, ms); }
+  await s.dialog.say(BOSS_WAKE_LINES.slice(1));
   audio.playBgm('town', { fadeMs: 800 });
-  await s.dialog.say([{ who: 'hero', text: '（あれが 大ボイラー……。\n　 みんなの 言ってた 街の心臓だ）', face: 1 }]);
+}
+
+/** 機関車に乗って、トンネルの奥へ走りだす */
+export async function departLoco(s: Stage): Promise<void> {
+  const { scene, world, hero } = s;
+  const cam = scene.cameras.main;
+  const [body] = world.loco;
+  audio.stopBgm(900);
+  audio.sfx('interact');
+  // 運転室へ とびのる
+  hero.stop('up');
+  await tween(scene, { targets: hero.sprite, x: body.x - 62, duration: 260, ease: 'Sine.easeInOut' });
+  await tween(scene, { targets: hero.sprite, y: body.y - 34, duration: 220, ease: 'Back.easeOut' });
+  hero.setVisible(false);
+  world.puff(body.x - 62, body.y - 30, { rise: 16, ms: 420 });
+  await wait(scene, 250);
+  for (const ms of [240, 560]) { audio.sfx('whistle'); await wait(scene, ms); }
+  for (const n of Object.values(world.npcs)) scene.tweens.add({ targets: n, y: n.y - 8, duration: 140, yoyo: true, repeat: 3, ease: 'Quad.easeOut' });
+  const from = body.x;
+  const run = { x: 0, smoke: 0, chug: 0 };
+  cam.startFollow(body, true, 0.16, 0.16, 0, 20);
+  await tween(scene, {
+    targets: run, x: 44 * TILE - from, duration: 3600, ease: 'Quad.easeIn',
+    onUpdate: () => {
+      world.loco.forEach((o) => o.setX(Math.round(from + run.x)));
+      world.flash(body.x + 88, body.y - 74, 150, 0xfff0b0, 0.8);
+      const now = scene.time.now;
+      if (now > run.smoke) { run.smoke = now + 110; world.puff(body.x + 44, body.y - 104, { rise: 40, dx: -40, ms: 1100, scale: 2, depth: body.depth + 2 }); }
+      if (now > run.chug) { run.chug = now + Math.max(130, 420 - run.x * 0.4); audio.sfx('steam', { volume: 0.5, pitch: 0.75 }); }
+    },
+  });
+  // 暗いトンネルを走る
+  const D = DEPTH.black;
+  const bg = black(scene, 0);
+  await tween(scene, { targets: bg, alpha: 1, duration: 260 });
+  const view = scene.add.tileSprite(0, 84, GAME_W, 192, 'field_scenery').setOrigin(0, 0).setScrollFactor(0).setDepth(D + 1).setAlpha(0);
+  const beam = scene.add.image(470, 196, 'town_light').setScrollFactor(0).setDepth(D + 3).setTint(0xfff0b0).setBlendMode(Phaser.BlendModes.ADD).setScale(1.5, 0.7).setAlpha(0);
+  const cars = ['town_loco', 'town_loco_on', 'town_loco_on', 'town_loco_on'].map((k, i) => scene.add.image(GAME_W / 2, 272, k, Math.max(0, i - 1)).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D + 2).setAlpha(0));
+  const boy = scene.add.image(GAME_W / 2 - 94, 256, 'hero', 8).setOrigin(0.5, 1).setScrollFactor(0).setDepth(D + 1.5).setAlpha(0);
+  scene.tweens.add({ targets: [view, boy, ...cars], alpha: 1, duration: 300 });
+  scene.tweens.add({ targets: beam, alpha: 0.5, duration: 300 });
+  let chug = 0;
+  await new Promise<void>((resolve) => {
+    let t = 0;
+    const tick = (_: number, dt: number) => {
+      t += dt;
+      chug += dt;
+      view.tilePositionX += Math.round((dt * 0.46) / 2) * 2;
+      const bob = Math.floor(t / 130) % 2 ? 2 : 0;
+      cars.forEach((c) => c.setY(272 - bob));
+      boy.setY(256 - bob);
+      if (chug > 130) {
+        chug = 0;
+        audio.sfx('steam', { volume: 0.4, pitch: 0.8 });
+        const p = scene.add.image(GAME_W / 2 + 44, 168, 'fx_steam', 0).setScrollFactor(0).setDepth(D + 2).setScale(2);
+        scene.tweens.add({ targets: p, x: p.x - 260, y: p.y - 46, alpha: 0, duration: 800, onUpdate: (w) => p.setFrame(Math.min(3, Math.floor(w.progress * 4))), onComplete: () => p.destroy() });
+      }
+      if (t < 2900) return;
+      scene.events.off(Phaser.Scenes.Events.UPDATE, tick);
+      resolve();
+    };
+    scene.events.on(Phaser.Scenes.Events.UPDATE, tick);
+  });
+  audio.sfx('whistle');
 }

@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { TILE } from '../../config';
 import { NPC_IDS, NPCS } from '../../data/npcs';
 import { NPC_POS } from '../../data/areas';
-import { SOLID_TILES, type AreaDef, type PropDef } from '../../data/areaTypes';
-import { BOSS_GATE, GATE } from '../../data/townMap';
+import { patchedRows, SOLID_TILES, type AreaDef, type Done, type PropDef, type TilePos, type TileRect } from '../../data/areaTypes';
+import { GATE, GUESTS } from '../../data/townMap';
 import { ALL_TEX } from '../../gfx/registry';
 import { state } from '../../core/gameState';
 import { audio } from '../../audio/index';
@@ -17,6 +17,9 @@ export interface Rect { x: number; y: number; w: number; h: number }
 const LM = 24;
 /** 明暗の層の粗さ。1/2解像度で描いて負荷を下げ、ドット絵の粒にも合わせる */
 const LS = 2;
+/** until が済んだら無くなる当たり判定 */
+type Solid = Rect & { until?: Done };
+export const toPx = (r: TileRect): Rect => ({ x: r.x * TILE, y: r.y * TILE, w: r.w * TILE, h: r.h * TILE });
 interface LiveProp { def: PropDef; img: Phaser.GameObjects.Image; frames: number; t: number; f: number }
 interface LiveLight { x: number; y: number; img: Phaser.GameObjects.Image; zone?: NpcId; r: number; seed: number }
 
@@ -36,13 +39,26 @@ export class TownWorld {
   readonly h: number;
   /** この場所にいる機械だけが入る */
   readonly npcs: Partial<Record<NpcId, Phaser.GameObjects.Sprite>> = {};
-  /** 大ボイラーと門は街にしかない */
+  /** この場所で話しかけられる相手の足元 */
+  readonly spots: Partial<Record<NpcId, TilePos>> = {};
+  /** 大ボイラーの間だけ */
   readonly boss: Phaser.GameObjects.Image | null = null;
-  readonly solids: Rect[] = [];
+  /** 機関車（車体と、直った数だけ重なる灯り） */
+  readonly loco: Phaser.GameObjects.Image[] = [];
+  readonly solids: Solid[] = [];
   gateOpen = false;
-  bossGateOpen = false;
+  /** 小島の上など、いつもの地形の代わりに使う「動けるか」。null ならふつうに歩く */
+  confine: ((r: Rect) => boolean) | null = null;
+  /** 済んだ節目に合わせて入れ替わる地形 */
+  private rows: string[];
   private gate: Gate | null = null;
-  private bossGate: Gate | null = null;
+  private bridges: Phaser.GameObjects.Image[] = [];
+  /** 済むと消えるもの（柵・氷など） */
+  private fading: { until: Done; objs: Phaser.GameObjects.Image[] }[] = [];
+  /** この一瞬だけ光るもの。毎フレーム積みなおす */
+  private flashes: { x: number; y: number; r: number; color: number; a: number }[] = [];
+  private flashPool: Phaser.GameObjects.Image[] = [];
+  private steamAcc = 0;
   private props: LiveProp[] = [];
   private lights: LiveLight[] = [];
   private waters: Phaser.GameObjects.TileSprite[] = [];
@@ -64,23 +80,26 @@ export class TownWorld {
   private head: { x: number; y: number; level: number; img: Phaser.GameObjects.Image; halo: Phaser.GameObjects.Image } | null = null;
   private flow = 0;
 
-  constructor(readonly scene: Phaser.Scene, readonly area: AreaDef) {
+  /** gathered=全員直ったあとで、3体が機関車のそばに集まっている */
+  constructor(readonly scene: Phaser.Scene, readonly area: AreaDef, gathered = false) {
+    this.rows = patchedRows(area, (d) => state.done(d));
     this.w = area.rows[0].length * TILE;
     this.h = area.rows.length * TILE;
     this.ventAcc = area.vents.map((_, i) => i * 317);
     scene.add.image(0, 0, area.ground).setOrigin(0, 0).setDepth(0);
     this.zoneOn = Object.fromEntries(NPC_IDS.map((id) => [id, 0])) as Record<NpcId, number>;
     this.buildWater();
+    for (const id of area.npcs) if (!gathered || !GUESTS.some((g) => g.id === id)) this.spots[id] = NPC_POS[id];
+    if (gathered && area.id === 'town') for (const { id, x, y } of GUESTS) this.spots[id] = { x, y };
     this.buildProps();
-
-    for (const id of area.npcs) {
-      const { x, y } = NPC_POS[id];
+    this.buildSteady();
+    for (const id of this.crew) {
+      const { x, y } = this.spots[id]!;
       this.npcs[id] = scene.add.sprite(x * TILE, y * TILE, `npc_${id}`, 0).setOrigin(0.5, 1).setDepth(DEPTH.actor + y * TILE);
       this.solids.push({ x: x * TILE - 22, y: y * TILE - 15, w: 44, h: 16 });
     }
-    if (area.isTown) {
-      this.gate = this.buildGate('town_gate', GATE);
-      this.bossGate = this.buildGate('town_bossgate', BOSS_GATE);
+    if (area.id === 'town') this.gate = this.buildGate('town_gate', GATE);
+    if (area.id === 'hall') {
       const b = NPC_POS.boss;
       this.boss = scene.add.image(b.x * TILE, b.y * TILE, 'boss_town', 0).setOrigin(0.5, 1).setDepth(DEPTH.actor + b.y * TILE);
       this.solids.push({ x: b.x * TILE - 60, y: b.y * TILE - 50, w: 120, h: 50 });
@@ -108,14 +127,14 @@ export class TownWorld {
 
   /** state の内容どおりの見た目に、一瞬で合わせる */
   refresh(): void {
-    for (const id of this.area.npcs) this.setNpc(id, state.isRepaired(id));
+    for (const id of this.crew) this.setNpc(id, state.isRepaired(id));
     for (const id of NPC_IDS) this.zoneOn[id] = state.isRepaired(id) ? 1 : 0;
     this.mood.v = this.brightness();
-    const awake = !!this.area.isTown && state.bossReady && !state.data.bossCleared;
+    const awake = this.area.id === 'hall' && state.bossReady && !state.data.bossCleared;
     this.mood.alarm = awake ? 1 : 0;
     this.mood.peace = this.area.isTown && state.data.bossCleared ? 1 : 0;
     this.setGate(state.isRepaired('boiler') ? 3 : 0);
-    this.setBossGate(state.bossReady || state.data.bossCleared ? 3 : 0);
+    this.repatch();
     this.boss?.setFrame(awake ? 1 : 0);
     this.applyZones();
     audio.setTownLayers(state.repairedCount);
@@ -125,6 +144,18 @@ export class TownWorld {
   private brightness(): number {
     const { by } = this.area.ambient;
     return by ? (state.isRepaired(by) ? 1 : 0) : state.townRestored;
+  }
+
+  /** この場所にいる相手 */
+  get crew(): NpcId[] { return Object.keys(this.spots) as NpcId[]; }
+
+  /** 済んだ節目に、地形・柵・橋を合わせる */
+  repatch(): void {
+    this.rows = patchedRows(this.area, (d) => state.done(d));
+    for (const f of this.fading) f.objs.forEach((o) => o.setVisible(!state.done(f.until)));
+    this.bridges.forEach((b) => b.setFrame(state.done('valve') ? 1 : 0));
+    const cold = this.area.id === 'foundry' && !state.done('ice2');
+    for (const s of [this.npcs.furnace, ...this.props.filter((p) => p.def.zone === 'furnace').map((p) => p.img)]) if (s && this.area.id === 'foundry') { if (cold) s.setTint(0xa9d4f4); else s.clearTint(); }
   }
 
   setNpc(id: NpcId, alive: boolean): void {
@@ -165,7 +196,26 @@ export class TownWorld {
     await new Promise<void>((r) => { scene.tweens.addCounter({ from: 0, to: 1, duration: 700, ease: 'Bounce.easeOut', onUpdate: (t) => { this.zoneOn[id] = t.getValue() ?? 1; }, onComplete: () => r() }); });
     this.zoneOn[id] = 1;
     this.applyZones();
+    // 橋だけは、このあと落ちてくるところを見せる
+    if (id !== 'valve') this.repatch();
     audio.setTownLayers(state.repairedCount);
+  }
+
+  /** 2本の橋が、上から順に落ちてくる */
+  async dropBridges(): Promise<void> {
+    const { scene } = this;
+    for (const b of this.bridges) {
+      const { y } = b;
+      b.setFrame(1).setY(y - 300).setDepth(DEPTH.actor + 3000);
+      audio.sfx('gate');
+      await new Promise<void>((r) => { scene.tweens.add({ targets: b, y, duration: 420, ease: 'Quad.easeIn', onComplete: () => r() }); });
+      b.setDepth(DEPTH.shadow - 0.5);
+      audio.sfx('harddrop');
+      scene.cameras.main.shake(220, 0.008);
+      for (const dy of [0, 4, 8]) for (const dx of [-10, 74, 138]) this.puff(b.x + dx, y + dy * TILE, { rise: 26, ms: 700, scale: 2 });
+      await new Promise<void>((r) => { scene.time.delayedCall(220, () => r()); });
+    }
+    this.repatch();
   }
 
   setGate(frame: number): void {
@@ -173,24 +223,17 @@ export class TownWorld {
     this.gate?.arch.setFrame(frame > 0 ? 1 : 0);
     this.gateOpen = frame >= 3;
   }
-  setBossGate(frame: number): void {
-    this.bossGate?.door.setFrame(frame);
-    this.bossGate?.arch.setFrame(frame > 0 && !state.data.bossCleared ? 1 : 0);
-    this.bossGateOpen = frame >= 3;
-  }
-
   /** 足元の矩形が何かにぶつかるか */
   blocked(r: Rect): boolean {
+    if (this.confine) return !this.confine(r);
     if (r.x < 4 || r.y < 0 || r.x + r.w > this.w - 4 || r.y + r.h > this.h) return true;
     for (const px of [r.x, r.x + r.w / 2, r.x + r.w]) for (const py of [r.y, r.y + r.h]) {
-      const ch = this.area.rows[Math.floor(py / TILE)]?.[Math.floor(px / TILE)] ?? '#';
+      const ch = this.rows[Math.floor(py / TILE)]?.[Math.floor(px / TILE)] ?? '#';
       if (SOLID_TILES.includes(ch)) return true;
     }
     const hit = (o: Rect) => r.x < o.x + o.w && r.x + r.w > o.x && r.y < o.y + o.h && r.y + r.h > o.y;
-    if (this.solids.some(hit)) return true;
-    if (!this.area.isTown) return false;
-    const g = (d: typeof GATE) => ({ x: d.x * TILE, y: d.y * TILE, w: d.w * TILE, h: d.h * TILE });
-    return (!this.gateOpen && hit(g(GATE))) || (!this.bossGateOpen && hit(g(BOSS_GATE)));
+    if (this.solids.some((o) => hit(o) && !(o.until && state.done(o.until)))) return true;
+    return !!this.gate && !this.gateOpen && hit(toPx(GATE));
   }
 
   /** ふわっと昇る蒸気 */
@@ -210,6 +253,9 @@ export class TownWorld {
       this.scene.time.delayedCall(i * 18, () => this.puff(x + Math.cos(a) * 14, y - 20 + Math.sin(a) * 8, { dx: Math.cos(a) * spread, rise: 24 + Math.random() * 46, scale: Math.random() > 0.5 ? 2 : 1, ms: 800 + Math.random() * 500 }));
     }
   }
+
+  /** この一瞬だけ、まわりを照らす */
+  flash(x: number, y: number, r: number, color: number, a: number): void { this.flashes.push({ x, y, r, color, a }); }
 
   update(dt: number, heroX: number, heroY: number): void {
     const cam = this.scene.cameras.main;
@@ -239,6 +285,16 @@ export class TownWorld {
       if (d.big) this.puff(x, y, { scale: 2, rise: 70, ms: 1900, dx: 26, depth: DEPTH.actor + this.h, alpha: 0.7 });
       else for (let k = 0; k < 3; k++) this.scene.time.delayedCall(k * 130, () => this.puff(x + Phaser.Math.Between(-5, 5), y, { rise: 40, ms: 900 }));
     });
+    this.steamAcc += dt;
+    if (this.steamAcc > 90) {
+      this.steamAcc = 0;
+      for (const { at, until } of this.area.steams ?? []) {
+        if (state.done(until)) continue;
+        const r = toPx(at);
+        if (!Phaser.Geom.Rectangle.Overlaps(v, new Phaser.Geom.Rectangle(r.x - 32, r.y - 32, r.w + 64, r.h + 64))) continue;
+        for (let k = 0; k < 2; k++) this.puff(r.x + Math.random() * r.w, r.y + Math.random() * r.h + 12, { rise: 34, ms: 700, scale: 2, alpha: 0.9 });
+      }
+    }
     this.snore(dt);
     this.drawLights(now, cam, heroX, heroY);
   }
@@ -265,7 +321,7 @@ export class TownWorld {
     const v = by ? this.zoneOn[by] : this.mood.v;
     const glow = this.head ? this.head.level * (0.95 + 0.05 * Math.sin(now / 130)) : 0;
     this.head?.halo.setAlpha(glow * 0.4);
-    if (this.flatShade) { this.flatShade.setAlpha(peace ? 0 : 0.52 - 0.42 * v); return; }
+    if (this.flatShade) { this.flashes.length = 0; this.flatShade.setAlpha(peace ? 0 : 0.52 - 0.42 * v); return; }
     let amb = lerpColor(off, on, v);
     if (alarm) amb = lerpColor(amb, 0xc98a86, alarm * (0.62 + 0.16 * Math.sin(now / 420)));
     if (peace) amb = lerpColor(amb, 0xfff6e8, peace);
@@ -283,29 +339,60 @@ export class TownWorld {
     const k = by ? 0.72 : 0.78 - 0.38 * v;
     for (const l of this.lights) put(l.img, l.x, l.y, l.r, (l.zone ? this.zoneOn[l.zone] : 1) * k * (0.94 + 0.06 * Math.sin(now / 170 + l.seed * 5)));
     if (this.head) put(this.head.img, this.head.x, this.head.y, HEAD.r, glow);
-    put(this.heroLight, hx, hy - 20, 74, 0.34 * (1 - v));
+    const near = this.area.heroGlow ?? { r: 74, a: 0.34 };
+    put(this.heroLight, hx, hy - 20, near.r, near.a * (1 - v));
+    this.flashes.forEach((f, i) => {
+      this.flashPool[i] ??= this.scene.make.image({ key: 'town_light', add: false }, false).setBlendMode(Phaser.BlendModes.ADD);
+      put(this.flashPool[i].setTint(f.color), f.x, f.y, f.r, f.a);
+    });
+    this.flashes.length = 0;
     if (alarm && this.boss) put(this.bossLight, this.boss.x, this.boss.y - 60, 190, 0.6 + 0.25 * Math.sin(now / 260));
     rt.endDraw();
   }
 
   private applyZones(): void {
     for (const p of this.props) {
+      if (p.def.lit) p.img.setFrame(1);
       if (!p.def.zone || p.def.tex.startsWith('town_gear') || p.frames < 2) continue;
       const on = this.zoneOn[p.def.zone] >= 1;
       p.img.setFrame(on ? Math.max(1, p.f) : 0);
     }
-    this.waters.forEach((w) => w.setAlpha(this.zoneOn.valve >= 1 ? 1 : 0.55).setTint(this.zoneOn.valve >= 1 ? 0xffffff : 0x9a8f78));
+    const flowing = this.zoneOn.valve >= 1;
+    this.waters.forEach((w) => w.setAlpha(flowing ? 0.72 : 0.5).setTint(flowing ? 0xffffff : 0x9a8f78));
+    this.loco.slice(1).forEach((o, i) => o.setVisible(this.zoneOn[(['spark', 'clock', 'furnace'] as const)[i]] >= 1));
   }
 
+  /** 水路ひとつぶんの四角ごとに、流れる水面を敷く。上の9ドットは護岸の正面 */
   private buildWater(): void {
-    const row = this.area.isTown ? this.area.rows[18] : '';
-    let x = 0;
-    while (x < row.length) {
-      if (row[x] !== '~') { x++; continue; }
-      let e = x;
-      while (row[e] === '~') e++;
-      this.waters.push(this.scene.add.tileSprite(x * TILE, 18 * TILE + 18, (e - x) * TILE, 40, 'town_water').setOrigin(0, 0).setDepth(DEPTH.water));
-      x = e;
+    const { rows } = this.area;
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] !== '~' || row[x - 1] === '~' || rows[y - 1]?.[x] === '~') continue;
+        let w = 0; let h = 0;
+        while (row[x + w] === '~') w++;
+        while (rows[y + h]?.[x] === '~') h++;
+        this.waters.push(this.scene.add.tileSprite(x * TILE, y * TILE + 18, w * TILE, h * TILE - 22, 'town_water').setOrigin(0, 0).setDepth(DEPTH.water));
+      }
+    });
+  }
+
+  /** 柵・橋・仕掛けの置き物 */
+  private buildSteady(): void {
+    const { scene, area } = this;
+    for (const f of area.fences ?? []) {
+      const r = toPx(f.at);
+      this.solids.push({ ...r, until: f.until });
+      const objs: Phaser.GameObjects.Image[] = [];
+      if (r.w > r.h) scene.add.tileSprite(r.x, r.y + r.h, r.w, f.rail ? 28 : 36, f.rail ? 'field_rail' : 'field_fence_h').setOrigin(0, 1).setDepth(DEPTH.actor + r.y + r.h);
+      else for (let y = r.y; y < r.y + r.h; y += TILE) objs.push(scene.add.image(r.x + r.w / 2, y + TILE, 'field_fence_v').setOrigin(0.5, 1).setDepth(DEPTH.actor + y + TILE - 2));
+      if (f.until) this.fading.push({ until: f.until, objs });
+    }
+    for (const b of area.blocks ?? []) this.solids.push({ ...toPx(b.at), until: b.until });
+    for (const s of area.steams ?? []) this.solids.push({ ...toPx(s.at), until: s.until });
+    for (const p of area.patches ?? []) if (p.to === 'H') this.bridges.push(scene.add.image(p.at.x * TILE, p.at.y * TILE, 'field_bridge').setOrigin(0, 0).setDepth(DEPTH.shadow - 0.5));
+    if (area.id === 'town') {
+      const img = this.props.find((p) => p.def.tex === 'town_loco')!.img;
+      this.loco.push(img, ...[0, 1, 2].map((f) => scene.add.image(img.x, img.y, 'town_loco_on', f).setOrigin(0.5, 1).setDepth(img.depth + 0.1).setVisible(false)));
     }
   }
 
@@ -323,8 +410,8 @@ export class TownWorld {
         else g.fillEllipse(x + 4, y - 2, w + 12, Math.max(10, h * 0.7));
       } else if (def.tex.startsWith('town_gear')) g.fillStyle(0x17131a, 0.3).fillCircle(x + 5, y - img.height / 2 + 6, img.width / 2 - 4);
     }
-    for (const id of this.area.npcs) g.fillStyle(0x17131a, 0.36).fillEllipse(NPC_POS[id].x * TILE + 3, NPC_POS[id].y * TILE - 3, 56, 16);
-    if (this.area.isTown) g.fillStyle(0x17131a, 0.45).fillEllipse(NPC_POS.boss.x * TILE, NPC_POS.boss.y * TILE - 4, 150, 30);
+    for (const id of this.crew) g.fillStyle(0x17131a, 0.36).fillEllipse(this.spots[id]!.x * TILE + 3, this.spots[id]!.y * TILE - 3, 56, 16);
+    if (this.area.id === 'hall') g.fillStyle(0x17131a, 0.45).fillEllipse(NPC_POS.boss.x * TILE, NPC_POS.boss.y * TILE - 4, 150, 30);
   }
 
   private buildGate(tex: string, d: typeof GATE) {

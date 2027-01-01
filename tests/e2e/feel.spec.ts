@@ -1,7 +1,7 @@
 // 手触りと見た目の約束: 走る・下入力・移動の練習・起きた灯り番の灯り・場所を移るときの暗転
 import type { Page } from '@playwright/test';
 import { BALANCE } from '../../src/data/balance';
-import { advanceUntil, expect, openWith, probe, setDebug, tap, test, waitProbe } from './helpers';
+import { advanceUntil, expect, openWith, probe, setDebug, tap, test, waitProbe, type Seed } from './helpers';
 
 /** 画面の一部の明るさ 0..255 を1フレームごとに記録しはじめる。範囲は 640×360 での座標 */
 const watchLight = (page: Page, box = { x: 0, y: 0, w: 640, h: 360 }) => page.evaluate((b) => {
@@ -55,18 +55,22 @@ test('Shiftを押しながら歩くと、1.5倍の速さで走る', async ({ pag
   expect(again / walk).toBeLessThan(1.1);
 });
 
-test('場所を移るとき、暗転は一度だけ。途中で明るく戻らない', async ({ page }) => {
-  await openWith(page, '?scene=Town', { area: 'bend', playerPos: { x: 416, y: 60 }, seen: ['lantern', 'snore', 'town'] });
+const MOVES: [string, string[], Seed][] = [
+  ['地下の通路から街へ', ['shaft', 'town'], { area: 'bend', playerPos: { x: 416, y: 60 }, seen: ['lantern', 'snore', 'town'] }],
+  ['街から溶鉱炉へ', ['foundry'], { area: 'town', playerPos: { x: 640, y: 150 }, seen: ['town'], repairedNpcs: ['lantern', 'boiler', 'valve'], unlockedCores: ['CORE_1', 'CORE_2', 'CORE_3', 'CORE_4'] }],
+];
+for (const [name, route, seed] of MOVES) test(`場所を移るとき、暗転は一度だけ。途中で明るく戻らない（${name}）`, async ({ page }) => {
+  await openWith(page, '?scene=Town', seed);
   await page.waitForTimeout(500);
   await watchLight(page);
   await page.keyboard.down('ShiftLeft');
   await page.keyboard.down('ArrowUp');
-  for (const to of ['shaft', 'town']) await page.waitForFunction((t) => (window.__GAME__.probe as any).area === t && window.__GAME__.ready, to, { timeout: 15_000 });
+  for (const to of route) await page.waitForFunction((t) => (window.__GAME__.probe as any).area === t && window.__GAME__.ready, to, { timeout: 15_000 });
   await page.waitForTimeout(500);
   await page.keyboard.up('ArrowUp');
   await page.keyboard.up('ShiftLeft');
   const log = await light(page);
-  for (const to of ['shaft', 'town']) {
+  for (const to of route) {
     const at = log.findIndex((f) => f.area === to);
     const out = log.slice(at - 10, at).map((f) => f.v);
     const back = log.slice(at, at + 10).map((f) => f.v);
